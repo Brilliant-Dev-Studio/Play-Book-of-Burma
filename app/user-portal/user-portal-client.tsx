@@ -262,7 +262,9 @@ function NewlyAddedSection({ items }: { items: NewlyAddedItem[] }) {
     <section>
       <div className="mb-5 flex items-end justify-between gap-3 sm:mb-8 sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h2 className="font-hero-display text-[1.3rem] font-normal italic leading-[1.15] text-white sm:text-[clamp(1.6rem,2.9vw,2.6rem)] md:text-[clamp(1.9rem,3.2vw,3.1rem)] md:leading-[1.12] text-balance">
+          {/* One line from sm up: size scales with the viewport so the full sentence fits beside
+              the arrows; phones (too narrow for one line at a readable size) wrap. */}
+          <h2 className="font-hero-display text-[1.3rem] font-normal italic leading-[1.15] text-white text-balance sm:overflow-hidden sm:text-ellipsis sm:whitespace-nowrap sm:text-[clamp(1rem,2.5vw,2.4rem)] md:leading-[1.12]">
             If you dream big, will you give us 15 mins a day to change your life?
           </h2>
           <p className="mt-1.5 text-sm font-medium text-white/85 sm:mt-2 sm:text-lg sm:text-white">
@@ -493,7 +495,7 @@ function PlaybookVideoCard({
           className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-coral"
           aria-label={`Play ${titleLine1} ${titleLine2}`}
         >
-          <PlayCircle revealOnHover />
+          <PlayCircle size="card" frosted="strong" revealOnHover />
         </Link>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-2 text-center sm:px-5 sm:pb-3">

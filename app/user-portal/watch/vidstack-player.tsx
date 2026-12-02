@@ -330,6 +330,9 @@ export default function VidstackPlayer({
             Buffering uses Vidstack's own built-in indicator (no second custom spinner). */}
         <DefaultVideoLayout
           icons={defaultLayoutIcons}
+          // Vidstack follows the OS light/dark setting by default, so viewers in light mode got
+          // white speed/quality menus. The site is always dark — pin it.
+          colorScheme="dark"
           slots={{
             captionButton: null,
             pipButton: null,

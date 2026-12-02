@@ -15,7 +15,7 @@ function PlayBadge({ href }: { href: string }) {
       className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
       aria-label="Become a member to listen"
     >
-      <PlayCircle revealOnHover />
+      <PlayCircle size="card" frosted="strong" revealOnHover />
     </Link>
   );
 }
@@ -85,7 +85,7 @@ function PodcastRow({ item }: { item: HomePodcastItem }) {
 }
 
 // First few episodes inline; "See All (N)" reveals the rest.
-const PODCAST_LIMIT = 3;
+const PODCAST_LIMIT = 5;
 
 export function HomePodcastSection({
   groups,
@@ -128,25 +128,26 @@ export function HomePodcastSection({
             <div
               className={
                 variant === "embedded"
-                  ? "mt-5 flex flex-wrap items-center gap-0 text-lg sm:mt-6 sm:text-xl"
-                  : "mt-8 flex flex-wrap items-center gap-0 text-lg sm:mt-10 sm:text-xl"
+                  ? "mt-5 flex flex-wrap items-center gap-0 text-[15px] sm:mt-6 sm:text-base"
+                  : "mt-8 flex flex-wrap items-center gap-0 text-[15px] sm:mt-10 sm:text-base"
               }
             >
+              {/* Same tab size/weights as the video "Popular | Newly added" tabs. */}
               {labels.map((label, i) => (
                 <span key={label} className="flex items-center">
                   {i > 0 && (
                     <span
-                      className="mx-3 h-5 w-px shrink-0 bg-white/30 sm:mx-4"
+                      className="mx-3 h-4 w-px shrink-0 bg-white/30 sm:mx-4"
                       aria-hidden
                     />
                   )}
                   <button
                     type="button"
                     onClick={() => { setActiveTab(label); setShowAll(false); }}
-                    className={`transition-colors ${
+                    className={`transition-[color,font-weight] ${
                       activeTab === label
-                        ? "font-bold text-white"
-                        : "font-bold text-mist/70 hover:text-white/85"
+                        ? "font-black text-white"
+                        : "font-normal text-mist hover:text-white/90"
                     }`}
                   >
                     {label}

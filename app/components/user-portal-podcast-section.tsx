@@ -6,15 +6,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPlayerClock } from "@/lib/format-duration";
 import type { HomePodcastGroup, UserPortalPodcastItem } from "@/lib/server/podcasts";
 import { usePodcastPlayer } from "@/app/user-portal/podcast-player-context";
+
+/** "1h 4m" / "38m" — compact total length shown before playback starts. */
+function formatShortHrsMins(totalSeconds: number): string {
+  const mins = Math.max(0, Math.round(totalSeconds / 60));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+  return `${Math.max(1, m)}m`;
+}
+
 export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
   const player = usePodcastPlayer();
   const isCurrent = player.current?.id === item.id;
   const isPlaying = isCurrent && player.isPlaying;
   const currentSec = isCurrent ? player.currentSec : 0;
   const durationSec = isCurrent && player.durationSec ? player.durationSec : item.durationSeconds || 0;
-  const rate = isCurrent ? player.rate : 1;
-  const volume = isCurrent ? player.volume : 1;
-  const muted = isCurrent ? player.muted : false;
 
   const [expanded, setExpanded] = useState(false);
   const [isClamped, setIsClamped] = useState(false);
@@ -41,17 +48,12 @@ export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
     player.seekTo(ratio * durationSec);
   }
 
-  function skip(delta: number) {
-    if (!isCurrent) return;
-    player.skip(delta);
-  }
-
   const pct = durationSec > 0 ? Math.min(100, (currentSec / durationSec) * 100) : 0;
   const totalSecForLabel = durationSec > 0 ? durationSec : item.durationSeconds || 0;
   const timeLabel =
     isCurrent && (isPlaying || currentSec > 0)
       ? `${formatPlayerClock(currentSec)} / ${formatPlayerClock(totalSecForLabel)}`
-      : formatPlayerClock(totalSecForLabel);
+      : formatShortHrsMins(totalSecForLabel);
 
   return (
     <article className="flex flex-col gap-5 sm:flex-row sm:items-start sm:gap-7">
@@ -79,7 +81,12 @@ export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
             aria-label={isPlaying ? "Pause" : "Play"}
             className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
           >
-            <PlayCircle playing={isPlaying} revealOnHover={!isPlaying} />
+            <PlayCircle
+              size="card"
+              frosted="strong"
+              playing={isPlaying}
+              revealOnHover={!isPlaying}
+            />
           </button>
         </div>
       </div>
@@ -109,151 +116,38 @@ export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
           </button>
         )}
 
-        <div className="mt-5 flex w-full max-w-130 items-center gap-2.5 rounded-2xl bg-zinc-900 px-3.5 py-2.5 ring-1 ring-white/10 sm:gap-3">
-          {/* Playback speed */}
-          <button
-            type="button"
-            onClick={player.cycleRate}
-            aria-label="Playback speed"
-            className="shrink-0 text-xs font-semibold tabular-nums text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-          >
-            {rate}&times;
-          </button>
-
-          {/* Skip back 15s */}
-          <button
-            type="button"
-            onClick={() => skip(-15)}
-            aria-label="Rewind 15 seconds"
-            className="relative shrink-0 text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M3 12a9 9 0 1 0 3-6.7" />
-              <path d="M3 3v4h4" />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center pt-0.5 text-[7px] font-bold tabular-nums">
-              15
-            </span>
-          </button>
-
-          {/* Play / pause */}
+        {/* Minimal pill player: play/pause, progress bar, time. */}
+        <div className="mt-5 flex w-full max-w-xs items-center gap-3 rounded-full bg-zinc-900 py-2 pl-4 pr-5">
           <button
             type="button"
             onClick={toggle}
             aria-label={isPlaying ? "Pause" : "Play"}
             className="shrink-0 text-white transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinejoin="round"
-              className="h-6 w-6"
-              aria-hidden
-            >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6" aria-hidden>
               {isPlaying ? (
-                <path d="M8 5.5h2.5v13H8zM13.5 5.5H16v13h-2.5z" fill="currentColor" />
+                <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
               ) : (
-                <path d="M8 5.5v13l11-6.5z" />
+                <path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.4-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7z" />
               )}
             </svg>
           </button>
 
-          {/* Skip forward 30s */}
-          <button
-            type="button"
-            onClick={() => skip(30)}
-            aria-label="Forward 30 seconds"
-            className="relative shrink-0 text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-              aria-hidden
-            >
-              <path d="M21 12a9 9 0 1 1-3-6.7" />
-              <path d="M21 3v4h-4" />
-            </svg>
-            <span className="absolute inset-0 flex items-center justify-center pt-0.5 text-[7px] font-bold tabular-nums">
-              30
-            </span>
-          </button>
-
-          {/* Progress */}
           <div
             onClick={seek}
-            className="relative h-1.5 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/25"
+            className="relative h-2 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/25"
             role="progressbar"
+            aria-label="Playback progress"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(pct)}
           >
-            <div
-              className="h-full rounded-full bg-white"
-              style={{ width: `${pct}%` }}
-            />
+            <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
           </div>
 
-          {/* Time */}
-          <span className="shrink-0 text-[11px] font-medium tabular-nums text-white/85">
+          <span className="shrink-0 text-sm font-medium tabular-nums text-white">
             {timeLabel}
           </span>
-
-          {/* Volume */}
-          <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
-            <button
-              type="button"
-              onClick={player.toggleMute}
-              aria-label={muted ? "Unmute" : "Mute"}
-              className="shrink-0 text-white/80 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-5 w-5"
-                aria-hidden
-              >
-                <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none" />
-                {muted ? (
-                  <path d="M16 9l5 6M21 9l-5 6" />
-                ) : (
-                  <>
-                    <path d="M16 9a4 4 0 0 1 0 6" />
-                    <path d="M18.5 6.5a8 8 0 0 1 0 11" />
-                  </>
-                )}
-              </svg>
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={muted ? 0 : volume}
-              onChange={(e) => player.setVolume(Number(e.target.value))}
-              aria-label="Volume"
-              className="h-1 w-14 cursor-pointer accent-coral"
-            />
-          </div>
         </div>
       </div>
     </article>
@@ -261,7 +155,7 @@ export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
 }
 
 // First few episodes inline; "See All (N)" reveals the rest.
-const PODCAST_LIMIT = 3;
+const PODCAST_LIMIT = 5;
 
 export function UserPortalPodcastSection({
   groups,
@@ -296,19 +190,20 @@ export function UserPortalPodcastSection({
         Listen to Story of Burma Podcast with No Ads
       </h2>
 
-      <div className="mt-5 flex flex-wrap items-center gap-0 text-lg sm:mt-6 sm:text-xl">
+      {/* Same tab size/weights as the video "Popular | Newly added" tabs. */}
+      <div className="mt-5 flex flex-wrap items-center gap-0 text-[15px] sm:mt-6 sm:text-base">
         {labels.map((label, i) => (
           <span key={label} className="flex items-center">
             {i > 0 && (
-              <span className="mx-3 h-5 w-px shrink-0 bg-white/30 sm:mx-4" aria-hidden />
+              <span className="mx-3 h-4 w-px shrink-0 bg-white/30 sm:mx-4" aria-hidden />
             )}
             <button
               type="button"
               onClick={() => { setActiveTab(label); setShowAll(false); }}
-              className={`transition-colors ${
+              className={`transition-[color,font-weight] ${
                 activeTab === label
-                  ? "font-bold text-white"
-                  : "font-bold text-mist/70 hover:text-white/85"
+                  ? "font-black text-white"
+                  : "font-normal text-mist hover:text-white/90"
               }`}
             >
               {label}

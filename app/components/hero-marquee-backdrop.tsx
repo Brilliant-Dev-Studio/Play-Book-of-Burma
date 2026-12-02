@@ -45,7 +45,7 @@ export function HeroMarqueeBackdrop({ industries = [] }: { industries?: HeroIndu
               aria-hidden
             />
             <h2
-              className={`${timesNewRomanMtCondensed.className} text-base font-bold uppercase tracking-[0.01em] text-white sm:text-lg`}
+              className={`${timesNewRomanMtCondensed.className} text-xl font-normal italic leading-tight text-white sm:text-2xl`}
             >
               Choose What You Learn
             </h2>

@@ -51,6 +51,7 @@ type PodcastPlayerState = {
   seekTo: (sec: number) => void;
   skip: (delta: number) => void;
   cycleRate: () => void;
+  setRate: (rate: number) => void;
   setVolume: (v: number) => void;
   toggleMute: () => void;
   close: () => void;
@@ -58,7 +59,7 @@ type PodcastPlayerState = {
 
 const PodcastPlayerContext = createContext<PodcastPlayerState | null>(null);
 
-const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+export const PODCAST_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
 export function PodcastPlayerProvider({ children }: { children: React.ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -180,10 +181,15 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
 
   const cycleRate = useCallback(() => {
     setRate((r) => {
-      const next = SPEEDS[(SPEEDS.indexOf(r) + 1) % SPEEDS.length];
+      const next = PODCAST_SPEEDS[(PODCAST_SPEEDS.indexOf(r) + 1) % PODCAST_SPEEDS.length];
       if (audioRef.current) audioRef.current.playbackRate = next;
       return next;
     });
+  }, []);
+
+  const setPlaybackRate = useCallback((next: number) => {
+    setRate(next);
+    if (audioRef.current) audioRef.current.playbackRate = next;
   }, []);
 
   const setVolume = useCallback((v: number) => {
@@ -236,6 +242,7 @@ export function PodcastPlayerProvider({ children }: { children: React.ReactNode 
         seekTo,
         skip,
         cycleRate,
+        setRate: setPlaybackRate,
         setVolume,
         toggleMute,
         close,

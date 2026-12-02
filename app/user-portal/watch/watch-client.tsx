@@ -319,9 +319,10 @@ export function WatchClient({
                   onClick={() => setSidebarOpen(false)}
                   aria-label="Close sidebar"
                   aria-controls="watch-sidebar"
-                  className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-coral sm:right-4 sm:top-4"
+                  // Tucked into the card's corner so the title can use (almost) the full width.
+                  className="absolute right-1.5 top-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-coral sm:right-2 sm:top-2"
                 >
-                  <IconClose className="h-4 w-4" />
+                  <IconClose className="h-3.5 w-3.5" />
                 </button>
                 <Link
                   href={`/user-portal/click-video-detail?video=${video.id}`}
@@ -336,7 +337,7 @@ export function WatchClient({
                   />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <h2 className="pr-8 text-base font-bold leading-snug tracking-tight text-white sm:text-lg">
+                  <h2 className="pr-3 text-base font-bold leading-snug tracking-tight text-white sm:text-lg">
                     {panelTitle}
                   </h2>
                   <p

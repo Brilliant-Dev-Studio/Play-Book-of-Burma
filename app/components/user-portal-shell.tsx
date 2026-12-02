@@ -43,10 +43,10 @@ function IconX({ className }: { className?: string }) {
 }
 
 /**
- * Filters (sidebar, mobile drawer, "Show Filters" toolbar) are hidden for now — there is only
- * one playbook category so far. Flip to `true` to bring them back once there are more playbooks.
+ * Filters (sidebar, mobile drawer, "Show Filters" toolbar). Set to `false` to hide them all
+ * again (e.g. while there is only one playbook category).
  */
-const FILTERS_ENABLED = false;
+const FILTERS_ENABLED = true;
 
 export function UserPortalShell({
   filterGroups,

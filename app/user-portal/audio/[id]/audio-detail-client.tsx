@@ -6,7 +6,216 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatPlayerClock } from "@/lib/format-duration";
 import type { PodcastDetail } from "@/lib/server/podcasts";
 import { splitMyanmarParagraphs } from "@/lib/myanmar-text";
-import { usePodcastPlayer } from "@/app/user-portal/podcast-player-context";
+import { PODCAST_SPEEDS, usePodcastPlayer } from "@/app/user-portal/podcast-player-context";
+
+function SpeakerIcon({ muted, className }: { muted: boolean; className: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden>
+      <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
+      {muted ? (
+        <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="1.7" />
+      ) : (
+        <>
+          <path d="M15.5 9a4 4 0 0 1 0 6" stroke="currentColor" strokeWidth="1.7" fill="none" />
+          <path d="M18 6.5a8 8 0 0 1 0 11" stroke="currentColor" strokeWidth="1.7" fill="none" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Speaker button that opens a vertical volume slider above it (percent on top, mute at the bottom). */
+function VolumeMenu({
+  volume,
+  muted,
+  onVolume,
+  onToggleMute,
+}: {
+  volume: number;
+  muted: boolean;
+  onVolume: (v: number) => void;
+  onToggleMute: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const level = muted ? 0 : volume;
+  const pct = Math.round(level * 100);
+  const isSilent = muted || volume === 0;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // Bottom of the track = 0, top = 1.
+  function setFromPointer(clientY: number) {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.height === 0) return;
+    const v = Math.min(1, Math.max(0, (rect.bottom - clientY) / rect.height));
+    onVolume(Math.round(v * 100) / 100);
+  }
+
+  function onSliderKey(e: React.KeyboardEvent) {
+    const step = e.shiftKey ? 0.1 : 0.05;
+    let next: number | null = null;
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") next = level + step;
+    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") next = level - step;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = 1;
+    if (next === null) return;
+    e.preventDefault();
+    onVolume(Math.round(Math.min(1, Math.max(0, next)) * 100) / 100);
+  }
+
+  return (
+    <div ref={rootRef} className="relative flex w-11 shrink-0 justify-end">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-label="Volume"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="text-white/90 transition-colors hover:text-white"
+        >
+          <SpeakerIcon muted={isSilent} className="h-8 w-8" />
+        </button>
+
+        {open && (
+          <div
+            role="dialog"
+            aria-label="Volume"
+            className="absolute bottom-full left-1/2 z-40 mb-3 flex w-14 -translate-x-1/2 flex-col items-center gap-3 rounded-full bg-zinc-900 px-2 py-4 shadow-[0_12px_40px_rgba(0,0,0,0.6)]"
+          >
+            <span className="text-xs font-medium tabular-nums text-white/80">{pct}%</span>
+
+            <div
+              ref={trackRef}
+              role="slider"
+              tabIndex={0}
+              aria-label="Volume level"
+              aria-orientation="vertical"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setFromPointer(e.clientY);
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId)) setFromPointer(e.clientY);
+              }}
+              onKeyDown={onSliderKey}
+              className="relative h-32 w-6 cursor-pointer touch-none outline-none focus-visible:rounded-full focus-visible:ring-2 focus-visible:ring-coral"
+            >
+              <div className="absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-white/25" />
+              <div
+                className="absolute bottom-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-white"
+                style={{ height: `${pct}%` }}
+              />
+              <div
+                className="absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-white shadow"
+                style={{ bottom: `${pct}%` }}
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                // Unmuting from a 0 slider would stay silent, so bring it back to a usable level.
+                if (volume === 0) onVolume(0.5);
+                else onToggleMute();
+              }}
+              aria-label={isSilent ? "Unmute" : "Mute"}
+              className="text-white/90 transition-colors hover:text-white"
+            >
+              <SpeakerIcon muted={isSilent} className="h-5 w-5" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "1x" button that opens a small "Playback Speed" list. Desktop: the list sits to the left of
+ * the button; phones (button is near the screen edge): it opens above instead.
+ */
+function SpeedMenu({ rate, onSelect }: { rate: number; onSelect: (rate: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="relative w-11 shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Playback speed"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="text-left text-lg font-semibold tabular-nums text-white/90 hover:text-white"
+      >
+        {rate}x
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          aria-label="Playback speed"
+          className="absolute bottom-full left-0 z-40 mb-3 w-40 rounded-lg bg-zinc-900 p-3 shadow-[0_12px_40px_rgba(0,0,0,0.6)] lg:bottom-0 lg:left-auto lg:right-full lg:mb-0 lg:mr-4"
+        >
+          <p className="px-2 pb-2 text-sm font-medium text-white/50">Playback Speed</p>
+          {PODCAST_SPEEDS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="option"
+              aria-selected={s === rate}
+              onClick={() => {
+                onSelect(s);
+                setOpen(false);
+              }}
+              className={`block w-full rounded-lg px-3 py-1.5 text-left text-base font-semibold tabular-nums text-white transition-colors ${
+                s === rate ? "bg-white/15" : "hover:bg-white/8"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type Tab = "About" | "Biography" | "Note";
 const TABS: Tab[] = ["About", "Biography", "Note"];
@@ -265,7 +474,27 @@ export function AudioDetailClient({
     );
 
   return (
-    <div className="w-full pb-8 sm:pb-10">
+    <div className="relative isolate w-full pb-8 sm:pb-10">
+      {/* Apple Podcasts–style backdrop: the cover blown up and blurred into an even colour wash
+          that fills the whole player area, then fades into the black page below the controls. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[min(1150px,150vh)] overflow-hidden bg-zinc-900"
+        style={{
+          maskImage: "linear-gradient(to bottom, black 0%, black 72%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 72%, transparent 100%)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={podcast.thumbnailUrl}
+          alt=""
+          className="absolute inset-0 h-full w-full scale-150 object-cover object-center blur-[120px] saturate-[1.4]"
+        />
+        {/* Darken + soften so white text stays readable on light covers. */}
+        <div className="absolute inset-0 bg-black/40" />
+      </div>
+
       {/* Same horizontal padding as PortalHeader so the link sits directly under the logo. */}
       <div className="px-4 pt-4 sm:px-6 lg:px-10">
         <Link
@@ -328,14 +557,7 @@ export function AudioDetailClient({
           </div>
 
           <div className="mt-4 flex items-center justify-between px-1">
-            <button
-              type="button"
-              onClick={player.cycleRate}
-              aria-label="Playback speed"
-              className="w-11 shrink-0 text-left text-lg font-semibold tabular-nums text-white/90 hover:text-white"
-            >
-              {player.rate}x
-            </button>
+            <SpeedMenu rate={player.rate} onSelect={player.setRate} />
 
             <SkipButton
               direction="back"
@@ -373,38 +595,12 @@ export function AudioDetailClient({
               onClick={() => player.skip(30)}
             />
 
-            <button
-              type="button"
-              onClick={player.toggleMute}
-              aria-label={player.muted ? "Unmute" : "Mute"}
-              className="flex w-11 shrink-0 justify-end text-white/90 transition-colors hover:text-white"
-            >
-              <svg viewBox="0 0 24 24" className="h-8 w-8" aria-hidden>
-                <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />
-                {player.muted ? (
-                  <path
-                    d="M16 9l5 6M21 9l-5 6"
-                    stroke="currentColor"
-                    strokeWidth="1.7"
-                  />
-                ) : (
-                  <>
-                    <path
-                      d="M15.5 9a4 4 0 0 1 0 6"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      fill="none"
-                    />
-                    <path
-                      d="M18 6.5a8 8 0 0 1 0 11"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      fill="none"
-                    />
-                  </>
-                )}
-              </svg>
-            </button>
+            <VolumeMenu
+              volume={player.volume}
+              muted={player.muted}
+              onVolume={player.setVolume}
+              onToggleMute={player.toggleMute}
+            />
           </div>
         </div>
 

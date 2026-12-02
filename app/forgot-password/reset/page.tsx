@@ -132,7 +132,7 @@ function ResetPasswordContent() {
           id="reset-password"
           name="password"
           autoComplete="new-password"
-          placeholder="Min 8 chars + number"
+          placeholder="Min 8 chars + number, e.g. 123qwerA"
           value={fields.password}
           onChange={(e) => setField("password", e.target.value)}
           onBlur={() => handleBlur("password")}
