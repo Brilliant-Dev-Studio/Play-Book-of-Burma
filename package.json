@@ -11,7 +11,8 @@
     "seed": "tsx prisma/seed.ts",
     "backfill:renditions": "tsx scripts/backfill-lesson-renditions.ts",
     "backfill:images-webp": "tsx scripts/backfill-images-webp.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "generate:email-assets": "node scripts/generate-email-assets.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-mediaconvert": "^3.1165.0",

@@ -24,6 +24,7 @@ const GOOGLE_PLAY_URL =
 const PHONE_DISPLAY = "+95 9454161306";
 const PHONE_TEL = "+959454161306";
 const EMAIL = "pr.playbookofburma@gmail.com";
+const FACEBOOK_URL = "https://www.facebook.com/share/1AHGdAwW37/";
 
 const PLAYBOOK_LINKS = [
   { href: "/", label: "Home" },
@@ -35,7 +36,7 @@ const PLAYBOOK_LINKS = [
 
 // `href` omitted = shown but not linked (no page URL yet).
 const SOCIALS: { label: string; icon: LucideIcon; href?: string }[] = [
-  { label: "Facebook", icon: Users },
+  { label: "Facebook", icon: Users, href: FACEBOOK_URL },
   { label: "TikTok", icon: Music2, href: "https://www.tiktok.com/@storyofburmapodcast" },
   { label: "YouTube", icon: Play, href: "https://www.youtube.com/@storyofburmapodcast" },
   { label: "LinkedIn", icon: BriefcaseBusiness, href: "https://www.linkedin.com/company/playbook-of-burma/posts" },
@@ -169,6 +170,17 @@ export function SiteFooter() {
                 <a href={`mailto:${EMAIL}`} className="flex items-center gap-3 transition-colors hover:text-white">
                   <FooterIconBadge icon={Mail} srLabel="Email" />
                   <span className="break-all">{EMAIL}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={FACEBOOK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3 transition-colors hover:text-white"
+                >
+                  <FooterIconBadge icon={Users} srLabel="Facebook" />
+                  <span>Facebook</span>
                 </a>
               </li>
               <li className="flex items-center gap-3">
