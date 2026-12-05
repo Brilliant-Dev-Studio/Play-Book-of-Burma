@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { IconChevronLeft, IconChevronRight } from "@/app/components/carousel-chevrons";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+} from "@/app/components/carousel-chevrons";
 
 export type SkillsetItem = {
   id: string;
@@ -10,13 +13,9 @@ export type SkillsetItem = {
 };
 
 /**
- * Infinite left/right carousel: the card list is rendered three times and the
- * scroller is parked on the middle copy. When a scroll settles inside the first or
- * last copy it is shifted by exactly one copy's width (invisible, same cards), so the
- * arrows — and swiping — loop forever in both directions.
+ * Plain left/right slider (no infinite loop): one card per arrow click, swipe/scroll-snap on
+ * touch. The arrows disable at the first/last card and hide when everything already fits.
  */
-const COPIES = 3;
-
 export function SkillsetCarousel({
   heading,
   items,
@@ -28,60 +27,30 @@ export function SkillsetCarousel({
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
-  const loop = items.length > 1;
-  const copies = loop ? COPIES : 1;
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(true);
 
-  /** Width of one full copy of the list (first card of copy 1 → first card of copy 2). */
-  const setWidth = () => {
-    const cards = cardRefs.current;
-    const a = cards[0];
-    const b = cards[items.length];
-    return a && b ? b.offsetLeft - a.offsetLeft : 0;
-  };
-
-  const jumpBy = (dx: number) => {
+  const syncEdges = useCallback(() => {
     const el = scrollerRef.current;
-    if (!el || dx === 0) return;
-    const prev = el.style.scrollSnapType;
-    el.style.scrollSnapType = "none"; // so snapping doesn't fight the instant shift
-    el.scrollLeft += dx;
-    requestAnimationFrame(() => {
-      el.style.scrollSnapType = prev;
-    });
-  };
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    setAtStart(el.scrollLeft <= 2);
+    setAtEnd(el.scrollLeft >= max - 2);
+  }, []);
 
-  // Park on the middle copy before first paint.
-  useLayoutEffect(() => {
-    if (!loop) return;
-    const w = setWidth();
-    if (w > 0) jumpBy(w);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- measure once per item set
-  }, [loop, items.length]);
-
-  // Re-centre on the middle copy once a scroll comes to rest near either end.
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !loop) return;
-    let timer: number | undefined;
-    const recentre = () => {
-      const w = setWidth();
-      if (w <= 0) return;
-      if (el.scrollLeft < w * 0.5) jumpBy(w);
-      else if (el.scrollLeft > w * 1.5) jumpBy(-w);
-    };
-    const onScroll = () => {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(recentre, 140); // fallback for browsers without `scrollend`
-    };
-    el.addEventListener("scroll", onScroll, { passive: true });
-    el.addEventListener("scrollend", recentre);
+    if (!el) return;
+    syncEdges();
+    el.addEventListener("scroll", syncEdges, { passive: true });
+    window.addEventListener("resize", syncEdges);
     return () => {
-      window.clearTimeout(timer);
-      el.removeEventListener("scroll", onScroll);
-      el.removeEventListener("scrollend", recentre);
+      el.removeEventListener("scroll", syncEdges);
+      window.removeEventListener("resize", syncEdges);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loop, items.length]);
+  }, [syncEdges, items.length]);
+
+  const hasOverflow = !(atStart && atEnd);
 
   // Entrance animation (fade/slide up) as cards come into view.
   useEffect(() => {
@@ -131,20 +100,23 @@ export function SkillsetCarousel({
 
   return (
     <div>
-      {heading || loop ? (
+      {heading || hasOverflow ? (
         <div className="mb-8 flex items-end justify-between gap-4 md:mb-10">
           {heading ? (
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl">{heading}</h2>
+            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl md:text-4xl">
+              {heading}
+            </h2>
           ) : (
             <span />
           )}
-          {loop ? (
+          {hasOverflow ? (
             <div className="flex shrink-0 gap-2">
               <button
                 type="button"
                 aria-label="Previous skillset"
                 onClick={() => scrollByDir(-1)}
-                className={`${arrowClass} bg-white/6 hover:bg-white/12`}
+                disabled={atStart}
+                className={`${arrowClass} bg-white/6 hover:bg-white/12 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white/6`}
               >
                 <IconChevronLeft className="h-5 w-5" />
               </button>
@@ -152,7 +124,8 @@ export function SkillsetCarousel({
                 type="button"
                 aria-label="Next skillset"
                 onClick={() => scrollByDir(1)}
-                className={`${arrowClass} bg-white/10 hover:bg-white/16`}
+                disabled={atEnd}
+                className={`${arrowClass} bg-white/10 hover:bg-white/16 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white/10`}
               >
                 <IconChevronRight className="h-5 w-5" />
               </button>
@@ -165,44 +138,40 @@ export function SkillsetCarousel({
         ref={scrollerRef}
         className="-mx-4 flex snap-x snap-mandatory gap-6 overflow-x-auto scrollbar-none py-1 pb-10 pl-6.5 pr-4 sm:-mx-6 sm:gap-7 sm:pb-12 sm:pl-8.5 sm:pr-6 lg:gap-8"
       >
-        {Array.from({ length: copies }, (_, copy) =>
-          items.map((s, i) => {
-            const idx = copy * items.length + i;
-            return (
-              <article
-                key={`${copy}-${s.id}`}
-                ref={(node) => {
-                  cardRefs.current[idx] = node;
-                }}
-                aria-hidden={copy !== Math.floor(copies / 2) || undefined}
-                style={{ transitionDelay: `${Math.min(i, 6) * 90}ms` }}
-                className="skillset-card group relative aspect-3/4 w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/12 bg-zinc-900 opacity-0 shadow-[0_16px_48px_rgba(0,0,0,0.5)] transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 translate-y-6 sm:w-[46%] lg:w-[31%]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imageUrls[i]}
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
-                />
-                <div
-                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.82)_28%,rgba(0,0,0,0.45)_50%,rgba(0,0,0,0.15)_68%,transparent_82%)]"
-                  aria-hidden
-                />
-                <span className="absolute left-3 top-3 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-coral text-xl font-bold text-white shadow-[0_4px_14px_rgba(236,113,71,0.5)] sm:left-4 sm:top-4 sm:h-14 sm:w-14 sm:text-2xl">
-                  {i + 1}
-                </span>
-                <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-5 sm:px-6 sm:pb-6">
-                  <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-white sm:text-xl">
-                    {s.title}
-                  </h3>
-                  <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-white/80 sm:text-[0.95rem]">
-                    {s.description}
-                  </p>
-                </div>
-              </article>
-            );
-          }),
-        )}
+        {items.map((s, i) => {
+          return (
+            <article
+              key={s.id}
+              ref={(node) => {
+                cardRefs.current[i] = node;
+              }}
+              style={{ transitionDelay: `${Math.min(i, 6) * 90}ms` }}
+              className="skillset-card group relative aspect-3/4 w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-white/12 bg-zinc-900 opacity-0 shadow-[0_16px_48px_rgba(0,0,0,0.5)] transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none motion-reduce:opacity-100 translate-y-6 sm:w-[46%] lg:w-[31%]"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={imageUrls[i]}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
+              />
+              <div
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.95)_0%,rgba(0,0,0,0.82)_28%,rgba(0,0,0,0.45)_50%,rgba(0,0,0,0.15)_68%,transparent_82%)]"
+                aria-hidden
+              />
+              <span className="absolute left-3 top-3 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-coral text-xl font-bold text-white shadow-[0_4px_14px_rgba(236,113,71,0.5)] sm:left-4 sm:top-4 sm:h-14 sm:w-14 sm:text-2xl">
+                {i + 1}
+              </span>
+              <div className="absolute inset-x-0 bottom-0 z-10 px-5 pb-5 sm:px-6 sm:pb-6">
+                <h3 className="line-clamp-2 text-lg font-bold leading-snug tracking-tight text-white sm:text-xl">
+                  {s.title}
+                </h3>
+                <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-white/80 sm:text-[0.95rem]">
+                  {s.description}
+                </p>
+              </div>
+            </article>
+          );
+        })}
       </div>
       <style jsx>{`
         .skillset-card.is-visible {
