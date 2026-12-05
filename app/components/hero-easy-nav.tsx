@@ -36,7 +36,7 @@ function OptionList({ row, signedIn }: { row: OptionRow; signedIn: boolean }) {
             href={optionHref(row.param, ind.name, signedIn)}
             className="flex w-full min-w-[10rem] items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#212124] px-3 py-2 text-left text-sm font-normal text-white transition-colors hover:bg-[#2a2a2e]"
           >
-            <span className="truncate">{ind.name}</span>
+            <span className="min-w-0 leading-snug">{ind.name}</span>
             <span className="shrink-0 text-[0.65rem] leading-none text-white/45" aria-hidden>
               ▶
             </span>
@@ -181,11 +181,14 @@ export function HeroEasyNav({
                       (not margin) so the pointer never "leaves" while crossing to the list. */}
                   <aside
                     aria-hidden={!(optionFlyoutOpen && activeRow === index)}
-                    className={`absolute left-full top-0 z-40 hidden pl-3 transform-gpu transition-opacity duration-[280ms] ease-in-out motion-reduce:transition-none md:block ${
+                    className={`absolute left-full z-40 hidden pl-3 ${
+                      index === NAV_ITEMS.length - 1 ? "bottom-0" : "top-0"
+                    } transform-gpu transition-opacity duration-[280ms] ease-in-out motion-reduce:transition-none md:block ${
                       optionFlyoutOpen && activeRow === index ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
                   >
-                    <div className="w-56 rounded-xl border border-white/15 bg-[#101010] p-3">
+                    {/* Wide enough for names like "Business Strategy & Leadership" without "…" */}
+                    <div className="w-60 rounded-xl border border-white/15 bg-[#101010] p-3 lg:w-72">
                       <OptionList row={optionRow} signedIn={signedIn} />
                     </div>
                   </aside>
