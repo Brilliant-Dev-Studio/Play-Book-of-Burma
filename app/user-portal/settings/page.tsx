@@ -5,17 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { refreshCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { imageToWebp } from "@/lib/image-to-webp";
+import { AGES, REGIONS, regionLabel, type Region } from "@/lib/profile-options";
+import { PickerDropdown } from "./picker-dropdown";
 
 type Gender = "MALE" | "FEMALE" | "OTHER";
-type Region = "YANGON" | "MANDALAY" | "THAILAND" | "OTHER";
 
 const GENDER_LABEL: Record<Gender, string> = { MALE: "Male", FEMALE: "Female", OTHER: "Other" };
-const REGION_LABEL: Record<Region, string> = {
-  YANGON: "Yangon",
-  MANDALAY: "Mandalay",
-  THAILAND: "Thailand",
-  OTHER: "Other",
-};
 
 type Me = {
   id: string;
@@ -444,7 +439,8 @@ export default function SettingsPage() {
     key: null,
     changed: false,
   });
-  const [birthYearDraft, setBirthYearDraft] = useState("");
+  /** Selected age (string, as the picker uses); saved as birthYear = this year − age. */
+  const [ageDraft, setAgeDraft] = useState("");
   const [genderDraft, setGenderDraft] = useState<"" | Gender>("");
   const [regionDraft, setRegionDraft] = useState<"" | Region>("");
   const [pwd, setPwd] = useState({ current: "", next: "", confirm: "" });
@@ -476,7 +472,7 @@ export default function SettingsPage() {
     setEditing(row);
     setNameDraft(me.displayName ?? "");
     setPhotoDraft({ url: me.photoUrl ?? "", key: null, changed: false });
-    setBirthYearDraft(me.birthYear ? String(me.birthYear) : "");
+    setAgeDraft(me.birthYear ? String(new Date().getFullYear() - me.birthYear) : "");
     setGenderDraft(me.gender ?? "");
     setRegionDraft(me.region ?? "");
     setPwd({ current: "", next: "", confirm: "" });
@@ -523,13 +519,7 @@ export default function SettingsPage() {
   }
 
   function saveAge() {
-    const yr = birthYearDraft.trim();
-    const birthYear = yr ? Number(yr) : null;
-    const thisYear = new Date().getFullYear();
-    if (birthYear !== null && (!Number.isInteger(birthYear) || birthYear < 1900 || birthYear > thisYear)) {
-      setMsg({ row: "age", msg: { kind: "err", text: `Enter a birth year between 1900 and ${thisYear}.` } });
-      return;
-    }
+    const birthYear = ageDraft ? new Date().getFullYear() - Number(ageDraft) : null;
     void patchProfile("age", { birthYear }, (m) => ({ ...m, birthYear }));
   }
 
@@ -581,7 +571,6 @@ export default function SettingsPage() {
     saving,
     msg: rowMsg(row),
   });
-  const thisYear = new Date().getFullYear();
 
   return (
     <div className="min-h-full flex-1 bg-black">
@@ -650,20 +639,17 @@ export default function SettingsPage() {
             </Row>
 
             <Row label="Age" value={ageFromBirthYear(me.birthYear)} onSave={saveAge} {...rowProps("age")}>
-              <label className="block">
-                <span className="text-xs font-medium text-white/60">Birth year — your age is calculated from it</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1900}
-                  max={thisYear}
-                  placeholder="e.g. 1995"
-                  value={birthYearDraft}
-                  onChange={(e) => setBirthYearDraft(e.target.value)}
-                  className={`${inputClass} mt-1 sm:max-w-48`}
-                  autoFocus
-                />
-              </label>
+              <PickerDropdown
+                title="Age"
+                value={ageDraft}
+                onChange={setAgeDraft}
+                placeholder="Select your age"
+                options={[
+                  // Keep an out-of-range saved age selectable so opening the row doesn't change it.
+                  ...(ageDraft && !AGES.includes(Number(ageDraft)) ? [{ value: ageDraft, label: ageDraft }] : []),
+                  ...AGES.map((a) => ({ value: String(a), label: String(a) })),
+                ]}
+              />
             </Row>
 
             <Row
@@ -674,40 +660,34 @@ export default function SettingsPage() {
               }
               {...rowProps("gender")}
             >
-              <select
+              <PickerDropdown
+                title="Gender"
                 value={genderDraft}
-                onChange={(e) => setGenderDraft(e.target.value as "" | Gender)}
-                aria-label="Gender"
-                className={`${inputClass} sm:max-w-64`}
-              >
-                <option value="">Prefer not to say</option>
-                <option value="MALE">Male</option>
-                <option value="FEMALE">Female</option>
-                <option value="OTHER">Other</option>
-              </select>
+                onChange={(v) => setGenderDraft(v as "" | Gender)}
+                options={[
+                  { value: "MALE", label: "Male" },
+                  { value: "FEMALE", label: "Female" },
+                  { value: "OTHER", label: "Other" },
+                ]}
+              />
             </Row>
 
             <Row
               label="Region"
-              value={me.region ? REGION_LABEL[me.region] : "—"}
+              value={regionLabel(me.region)}
               onSave={() =>
                 void patchProfile("region", { region: regionDraft || null }, (m) => ({ ...m, region: regionDraft || null }))
               }
               last
               {...rowProps("region")}
             >
-              <select
+              <PickerDropdown
+                title="Region"
                 value={regionDraft}
-                onChange={(e) => setRegionDraft(e.target.value as "" | Region)}
-                aria-label="Region"
-                className={`${inputClass} sm:max-w-64`}
-              >
-                <option value="">—</option>
-                <option value="YANGON">Yangon</option>
-                <option value="MANDALAY">Mandalay</option>
-                <option value="THAILAND">Thailand</option>
-                <option value="OTHER">Other</option>
-              </select>
+                onChange={(v) => setRegionDraft(v as "" | Region)}
+                placeholder="Select your region"
+                options={REGIONS.map((r) => ({ value: r.value, label: r.label }))}
+              />
             </Row>
           </div>
         </section>

@@ -175,6 +175,19 @@ enum Gender {
 enum Region {
   YANGON
   MANDALAY
+  NAYPYIDAW
+  AYEYARWADY
+  BAGO
+  MAGWAY
+  SAGAING
+  TANINTHARYI
+  KACHIN
+  KAYAH
+  KAYIN
+  CHIN
+  MON
+  RAKHINE
+  SHAN
   THAILAND
   OTHER
 }
@@ -266,9 +279,13 @@ enum Playbook {
 }
 
 model Industry {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  order     Int       @default(0)
+  id           String    @id @default(cuid())
+  name         String    @unique
+  order        Int       @default(0)
+  /// Chip text in the mobile app's category row (Home / Library). Null → use `name`.
+  mobileLabel  String?
+  /// Whether this industry appears as a chip in the mobile app ("Newly Added" is always first).
+  showOnMobile Boolean   @default(false)
   videos    Video[]
   podcasts  Podcast[]
   createdAt DateTime  @default(now())

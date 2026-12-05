@@ -442,7 +442,7 @@ function PlaybookCard({
           aria-hidden
         />
         <span className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2">
-          <PlayCircle size="card" frosted="strong" revealOnHover />
+          <PlayCircle size="card" revealOnHover />
         </span>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-2 text-center sm:px-5 sm:pb-3">
           <h3 className="overflow-hidden text-ellipsis text-base font-bold leading-snug tracking-tight text-white [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] sm:text-lg">

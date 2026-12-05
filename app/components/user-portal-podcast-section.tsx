@@ -83,7 +83,6 @@ export function PodcastPlayerRow({ item }: { item: UserPortalPodcastItem }) {
           >
             <PlayCircle
               size="card"
-              frosted="strong"
               playing={isPlaying}
               revealOnHover={!isPlaying}
             />

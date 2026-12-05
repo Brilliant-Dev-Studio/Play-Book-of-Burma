@@ -495,7 +495,7 @@ function PlaybookVideoCard({
           className="absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-coral"
           aria-label={`Play ${titleLine1} ${titleLine2}`}
         >
-          <PlayCircle size="card" frosted="strong" revealOnHover />
+          <PlayCircle size="card" revealOnHover />
         </Link>
 
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-4 pb-2 text-center sm:px-5 sm:pb-3">

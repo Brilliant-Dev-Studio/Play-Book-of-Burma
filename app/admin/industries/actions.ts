@@ -5,7 +5,14 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/server/auth-helpers";
 
-export type IndustryFormInput = { id?: string; name: string; order?: number };
+export type IndustryFormInput = {
+  id?: string;
+  name: string;
+  order?: number;
+  /** Chip text in the mobile app; empty → the industry name is shown. */
+  mobileLabel?: string | null;
+  showOnMobile?: boolean;
+};
 
 type Result =
   | { ok: true; id: string }
@@ -15,6 +22,8 @@ export async function saveIndustry(input: IndustryFormInput): Promise<Result> {
   await requireAdmin();
   const name = input.name.trim();
   const order = Number.isFinite(input.order) ? Number(input.order) : 0;
+  const mobileLabel = input.mobileLabel?.trim() || null;
+  const showOnMobile = Boolean(input.showOnMobile);
 
   const errors: string[] = [];
   if (!name) errors.push("Name is required.");
@@ -24,11 +33,11 @@ export async function saveIndustry(input: IndustryFormInput): Promise<Result> {
     const row = input.id
       ? await prisma.industry.update({
           where: { id: input.id },
-          data: { name, order },
+          data: { name, order, mobileLabel, showOnMobile },
           select: { id: true },
         })
       : await prisma.industry.create({
-          data: { name, order },
+          data: { name, order, mobileLabel, showOnMobile },
           select: { id: true },
         });
 

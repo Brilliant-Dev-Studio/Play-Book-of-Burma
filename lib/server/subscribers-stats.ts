@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { REGIONS, type Region } from "@/lib/profile-options";
 
 export type WatchHrStats = {
   subscribers: number;
@@ -167,12 +168,8 @@ export type DemographicsStats = {
 };
 
 const AGE_LABELS = ["18-24", "25-34", "35-44", "> 45"] as const;
-const REGION_LABELS: { key: "YANGON" | "MANDALAY" | "THAILAND" | "OTHER"; label: string }[] = [
-  { key: "YANGON", label: "Yangon" },
-  { key: "MANDALAY", label: "Mandalay" },
-  { key: "THAILAND", label: "Thailand" },
-  { key: "OTHER", label: "Others" },
-];
+/** Regions chart: the busiest regions by name, everything else folded into "Others". */
+const REGION_CHART_TOP = 4;
 
 function ageBucket(year: number, now: Date): (typeof AGE_LABELS)[number] | null {
   const age = now.getFullYear() - year;
@@ -205,12 +202,7 @@ export async function getSubscriberDemographics(): Promise<DemographicsStats> {
     "35-44": 0,
     "> 45": 0,
   };
-  const regionCounts: Record<"YANGON" | "MANDALAY" | "THAILAND" | "OTHER", number> = {
-    YANGON: 0,
-    MANDALAY: 0,
-    THAILAND: 0,
-    OTHER: 0,
-  };
+  const regionCounts = new Map<Region, number>();
 
   for (const u of users) {
     if (u.gender === "MALE") male += 1;
@@ -221,20 +213,26 @@ export async function getSubscriberDemographics(): Promise<DemographicsStats> {
       if (b) ageCounts[b] += 1;
     }
 
-    if (u.region) regionCounts[u.region] += 1;
+    if (u.region) regionCounts.set(u.region, (regionCounts.get(u.region) ?? 0) + 1);
   }
 
   const ageTotal = Object.values(ageCounts).reduce((a, b) => a + b, 0);
-  const regionTotal = Object.values(regionCounts).reduce((a, b) => a + b, 0);
+  const regionTotal = [...regionCounts.values()].reduce((a, b) => a + b, 0);
+  // Top named regions (ties keep the list order), then "Others" = OTHER + the rest.
+  const ranked = REGIONS.filter((r) => r.value !== "OTHER")
+    .map((r) => ({ label: r.label, n: regionCounts.get(r.value) ?? 0 }))
+    .sort((a, b) => b.n - a.n);
+  const top = ranked.slice(0, REGION_CHART_TOP);
+  const othersN = regionTotal - top.reduce((a, r) => a + r.n, 0);
 
   return {
     totalSubscribers: total,
     malePct: pct(male, total),
     femalePct: pct(female, total),
     ageBuckets: AGE_LABELS.map((label) => ({ label, pct: pct(ageCounts[label], ageTotal) })),
-    regionBuckets: REGION_LABELS.map(({ key, label }) => ({
-      label,
-      pct: pct(regionCounts[key], regionTotal),
-    })),
+    regionBuckets: [
+      ...top.map(({ label, n }) => ({ label, pct: pct(n, regionTotal) })),
+      { label: "Others", pct: pct(othersN, regionTotal) },
+    ],
   };
 }

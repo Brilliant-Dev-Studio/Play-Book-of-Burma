@@ -1,6 +1,7 @@
 /**
- * The platform's single play-button look: a translucent dark circle with a white
- * play (or pause) glyph, frosted over whatever artwork sits behind it.
+ * The platform's single play-button look, shared with the mobile app
+ * (play-book-of-burma-application: src/components/play-circle.tsx): a translucent dark
+ * circle (rgba(20,20,22,0.6)), no border, with a white play (or pause) glyph.
  * Purely visual — wrap it in the button/link that handles the click.
  * Hover growth is driven by the nearest `group` ancestor (the card).
  */
@@ -24,11 +25,8 @@ export function PlayCircle({
   size = "md",
   playing = false,
   revealOnHover = false,
-  frosted = "light",
   className = "",
 }: {
-  /** light: subtle tint (default). strong: darker glass with a heavy blur of the artwork behind. */
-  frosted?: "light" | "strong";
   size?: keyof typeof SIZES;
   /** Show a pause glyph instead of play. */
   playing?: boolean;
@@ -39,11 +37,7 @@ export function PlayCircle({
   const s = SIZES[size];
   return (
     <span
-      className={`flex shrink-0 items-center justify-center rounded-full text-white shadow-[0_4px_18px_rgba(0,0,0,0.3)] ${
-        frosted === "strong"
-          ? "bg-black/45 backdrop-blur-lg"
-          : "bg-black/30 ring-1 ring-white/15 backdrop-blur-[3px]"
-      } transition-[transform,opacity] duration-300 ease-out ${
+      className={`flex shrink-0 items-center justify-center rounded-full text-white bg-[rgba(20,20,22,0.6)] transition-[transform,opacity] duration-300 ease-out ${
         revealOnHover ? HOVER_REVEAL : "group-hover:scale-110"
       } motion-reduce:transition-none ${s.circle} ${className}`}
       aria-hidden

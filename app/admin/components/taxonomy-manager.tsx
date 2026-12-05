@@ -11,12 +11,17 @@ export type TaxonomyRow = {
   videoCount: number;
   /** Optional — Industries also count podcasts (they block deletion too). */
   podcastCount?: number;
+  /** Industries only (with `mobileFields`): chip text + visibility in the mobile app. */
+  mobileLabel?: string;
+  showOnMobile?: boolean;
 };
 
 type SaveFn = (input: {
   id?: string;
   name: string;
   order: number;
+  mobileLabel?: string | null;
+  showOnMobile?: boolean;
 }) => Promise<{ ok: true; id: string } | { ok: false; errors: string[] }>;
 
 type DeleteFn = (id: string) => Promise<{ ok: true } | { ok: false; error: string }>;
@@ -27,12 +32,15 @@ export function TaxonomyManager({
   items,
   save,
   remove,
+  mobileFields = false,
 }: {
   title: string;
   subtitle: string;
   items: TaxonomyRow[];
   save: SaveFn;
   remove: DeleteFn;
+  /** Show the "Mobile name" + "Mobile" (show as app chip) columns — Industries only. */
+  mobileFields?: boolean;
 }) {
   const router = useRouter();
   const showPodcasts = items.some((r) => r.podcastCount !== undefined);
@@ -44,11 +52,20 @@ export function TaxonomyManager({
   const [editName, setEditName] = useState("");
   const [editOrder, setEditOrder] = useState<number>(0);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
+  const [newMobileLabel, setNewMobileLabel] = useState("");
+  const [newShowOnMobile, setNewShowOnMobile] = useState(false);
+  const [editMobileLabel, setEditMobileLabel] = useState("");
+  const [editShowOnMobile, setEditShowOnMobile] = useState(false);
+  const columnCount = 4 + (showPodcasts ? 1 : 0) + (mobileFields ? 2 : 0);
+  const mobileInput = (input: { mobileLabel: string; showOnMobile: boolean }) =>
+    mobileFields ? { mobileLabel: input.mobileLabel, showOnMobile: input.showOnMobile } : {};
 
   function startEdit(row: TaxonomyRow) {
     setEditingId(row.id);
     setEditName(row.name);
     setEditOrder(row.order);
+    setEditMobileLabel(row.mobileLabel ?? "");
+    setEditShowOnMobile(Boolean(row.showOnMobile));
     setRowError(null);
   }
 
@@ -61,12 +78,18 @@ export function TaxonomyManager({
   function onCreate() {
     setErrors([]);
     startTransition(async () => {
-      const result = await save({ name: newName, order: Number(newOrder) || 0 });
+      const result = await save({
+        name: newName,
+        order: Number(newOrder) || 0,
+        ...mobileInput({ mobileLabel: newMobileLabel, showOnMobile: newShowOnMobile }),
+      });
       if (!result.ok) {
         setErrors(result.errors);
         return;
       }
       setNewName("");
+      setNewMobileLabel("");
+      setNewShowOnMobile(false);
       setNewOrder(items.length + 1);
       router.refresh();
     });
@@ -79,6 +102,7 @@ export function TaxonomyManager({
         id: editingId,
         name: editName,
         order: Number(editOrder) || 0,
+        ...mobileInput({ mobileLabel: editMobileLabel, showOnMobile: editShowOnMobile }),
       });
       if (!result.ok) {
         setRowError({ id: editingId, message: result.errors.join(" ") });
@@ -137,7 +161,11 @@ export function TaxonomyManager({
             {errors.join(" ")}
           </div>
         )}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_120px_auto]">
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            mobileFields ? "sm:grid-cols-[1fr_1fr_100px_auto_auto]" : "sm:grid-cols-[1fr_120px_auto]"
+          }`}
+        >
           <div>
             <label className={labelClass}>Name</label>
             <input
@@ -147,6 +175,17 @@ export function TaxonomyManager({
               placeholder="e.g. Education"
             />
           </div>
+          {mobileFields ? (
+            <div>
+              <label className={labelClass}>Mobile name</label>
+              <input
+                className={inputClass}
+                value={newMobileLabel}
+                onChange={(e) => setNewMobileLabel(e.target.value)}
+                placeholder="Same as name"
+              />
+            </div>
+          ) : null}
           <div>
             <label className={labelClass}>Order</label>
             <input
@@ -156,6 +195,17 @@ export function TaxonomyManager({
               onChange={(e) => setNewOrder(Number(e.target.value))}
             />
           </div>
+          {mobileFields ? (
+            <label className="flex items-end gap-2 pb-2.5 text-sm text-white/80">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-coral"
+                checked={newShowOnMobile}
+                onChange={(e) => setNewShowOnMobile(e.target.checked)}
+              />
+              Show on mobile
+            </label>
+          ) : null}
           <div className="flex items-end">
             <button
               type="button"
@@ -175,6 +225,12 @@ export function TaxonomyManager({
           <thead>
             <tr className="bg-coral text-black">
               <th className="px-4 py-3 text-left font-bold">Name</th>
+              {mobileFields ? (
+                <>
+                  <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Mobile name</th>
+                  <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Mobile</th>
+                </>
+              ) : null}
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Order</th>
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Videos</th>
               {showPodcasts ? (
@@ -186,7 +242,7 @@ export function TaxonomyManager({
           <tbody>
             {items.length === 0 && (
               <tr>
-                <td colSpan={showPodcasts ? 5 : 4} className="px-4 py-10 text-center text-white/55">
+                <td colSpan={columnCount} className="px-4 py-10 text-center text-white/55">
                   No entries yet. Add one above.
                 </td>
               </tr>
@@ -207,6 +263,27 @@ export function TaxonomyManager({
                           onChange={(e) => setEditName(e.target.value)}
                         />
                       </td>
+                      {mobileFields ? (
+                        <>
+                          <td className="px-4 py-3">
+                            <input
+                              className={inputClass}
+                              value={editMobileLabel}
+                              onChange={(e) => setEditMobileLabel(e.target.value)}
+                              placeholder={editName || "Same as name"}
+                            />
+                          </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              aria-label="Show on mobile"
+                              className="h-4 w-4 accent-coral"
+                              checked={editShowOnMobile}
+                              onChange={(e) => setEditShowOnMobile(e.target.checked)}
+                            />
+                          </td>
+                        </>
+                      ) : null}
                       <td className="px-4 py-3 whitespace-nowrap">
                         <input
                           type="number"
@@ -243,6 +320,22 @@ export function TaxonomyManager({
                   ) : (
                     <>
                       <td className="px-4 py-3 font-semibold text-white">{row.name}</td>
+                      {mobileFields ? (
+                        <>
+                          <td className="px-4 py-3 text-white/70">
+                            {row.mobileLabel || <span className="text-white/35">—</span>}
+                          </td>
+                          <td className="px-4 py-3 whitespace-nowrap">
+                            {row.showOnMobile ? (
+                              <span className="rounded-full bg-coral/15 px-2 py-0.5 text-xs font-semibold text-coral">
+                                Shown
+                              </span>
+                            ) : (
+                              <span className="text-xs text-white/35">Hidden</span>
+                            )}
+                          </td>
+                        </>
+                      ) : null}
                       <td className="px-4 py-3 whitespace-nowrap text-white/70">{row.order}</td>
                       <td className="px-4 py-3 whitespace-nowrap text-white/70">{row.videoCount}</td>
                       {showPodcasts ? (
@@ -276,7 +369,7 @@ export function TaxonomyManager({
                 {hasErr && (
                   <tr>
                     <td
-                      colSpan={showPodcasts ? 5 : 4}
+                      colSpan={columnCount}
                       className="border-t border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200"
                       role="alert"
                     >

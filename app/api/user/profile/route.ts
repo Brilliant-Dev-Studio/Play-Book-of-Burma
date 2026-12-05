@@ -2,12 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/server/auth-helpers";
 import { isAllowedKey } from "@/lib/server/s3";
+import { REGION_VALUES, type Region } from "@/lib/profile-options";
 
 const GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
-const REGIONS = ["YANGON", "MANDALAY", "THAILAND", "OTHER"] as const;
 
 type Gender = (typeof GENDERS)[number];
-type Region = (typeof REGIONS)[number];
 
 export async function PATCH(req: NextRequest) {
   try {
@@ -54,7 +53,7 @@ export async function PATCH(req: NextRequest) {
     if ("region" in body) {
       const v = body.region;
       if (v === null || v === "") data.region = null;
-      else if (typeof v === "string" && (REGIONS as readonly string[]).includes(v))
+      else if (typeof v === "string" && (REGION_VALUES as readonly string[]).includes(v))
         data.region = v as Region;
       else return NextResponse.json({ error: "Invalid region." }, { status: 400 });
     }

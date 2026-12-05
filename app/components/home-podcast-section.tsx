@@ -15,7 +15,7 @@ function PlayBadge({ href }: { href: string }) {
       className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
       aria-label="Become a member to listen"
     >
-      <PlayCircle size="card" frosted="strong" revealOnHover />
+      <PlayCircle size="card" revealOnHover />
     </Link>
   );
 }
