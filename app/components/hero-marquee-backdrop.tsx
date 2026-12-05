@@ -1,8 +1,14 @@
-import { HeroEasyNav, type HeroIndustry } from "@/app/components/hero-easy-nav";
+import { HeroEasyNav, type HeroIndustry, type HeroSkillset } from "@/app/components/hero-easy-nav";
 import { HeroPortraitRail } from "@/app/components/hero-portrait-rail";
 import { timesNewRomanMtCondensed } from "@/app/fonts";
 
-export function HeroMarqueeBackdrop({ industries = [] }: { industries?: HeroIndustry[] }) {
+export function HeroMarqueeBackdrop({
+  industries = [],
+  skillsets = [],
+}: {
+  industries?: HeroIndustry[];
+  skillsets?: HeroSkillset[];
+}) {
   return (
     <section className="relative isolate w-full flex-1 overflow-hidden bg-black md:min-h-[640px] lg:min-h-[78svh]">
       {/* Desktop: full right side of the viewport — not clipped by content max-width */}
@@ -51,7 +57,7 @@ export function HeroMarqueeBackdrop({ industries = [] }: { industries?: HeroIndu
             </h2>
           </div>
 
-          <HeroEasyNav industries={industries} />
+          <HeroEasyNav industries={industries} skillsets={skillsets} />
         </div>
       </div>
     </section>

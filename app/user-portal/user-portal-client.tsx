@@ -91,16 +91,19 @@ export function UserPortalClient({
   newlyAdded,
   allPlaybooks,
   filterGroups,
+  initialSelected = [],
   continueWatching,
   podcasts,
 }: {
   newlyAdded: NewlyAddedItem[];
   allPlaybooks: NewlyAddedItem[];
   filterGroups: FilterGroup[];
+  /** Filter options ticked on arrival (e.g. an industry picked on the home hero). */
+  initialSelected?: string[];
   continueWatching: ContinueWatchingItem[];
   podcasts: HomePodcastGroup[];
 }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Set<string>>(() => new Set(initialSelected));
 
   const hasActiveFilter = selected.size > 0;
   const filteredPlaybooks = filterPlaybooks(allPlaybooks, selected, filterGroups);

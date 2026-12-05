@@ -10,7 +10,18 @@ import {
   type NewlyAddedItem,
 } from "./user-portal-client";
 
-export default async function UserPortalPage() {
+/**
+ * `?industry=…` / `?skillset=…` (from the home hero's "Pick the Industry" / "Pick the Skillsets"
+ * lists) pre-tick those sidebar filters. Unknown names are ignored.
+ */
+export default async function UserPortalPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const { industry, skillset } = await searchParams;
+  const asList = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
+  const requested = { Industry: asList(industry), Skillsets: asList(skillset) };
   const session = await requireSession();
   const [videos, filterGroups, progressRows, podcasts] = await Promise.all([
     prisma.video.findMany({
@@ -111,6 +122,9 @@ export default async function UserPortalPage() {
       newlyAdded={newlyAdded}
       allPlaybooks={allPlaybooks}
       filterGroups={filterGroups}
+      initialSelected={filterGroups.flatMap((g) =>
+        (requested[g.heading as keyof typeof requested] ?? []).filter((name) => g.options.includes(name)),
+      )}
       continueWatching={continueWatching}
       podcasts={podcasts}
     />

@@ -46,13 +46,19 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [popularVideos, newlyAddedVideos, podcastGroups, industries] = await Promise.all([
+  const [popularVideos, newlyAddedVideos, podcastGroups, industries, skillsets] = await Promise.all([
     getPopularVideos(),
     getNewlyAddedVideos(),
     getHomePodcastGroups(),
     // Shown (display-only) in the hero's "Pick Industry" list, in admin order — only industries
     // that have at least one published video, so new ones appear once they get content.
     prisma.industry.findMany({
+      where: { videos: { some: { status: "PUBLISHED" } } },
+      orderBy: [{ order: "asc" }, { name: "asc" }],
+      select: { id: true, name: true },
+    }),
+    // Same for the "Pick the Skillsets" list.
+    prisma.skillset.findMany({
       where: { videos: { some: { status: "PUBLISHED" } } },
       orderBy: [{ order: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
@@ -67,7 +73,7 @@ export default async function Home() {
       <WebSiteJsonLd />
       <VideoListJsonLd items={popularVideos} />
       <PodcastListJsonLd items={allPodcastItems} />
-      <HeroMarqueeBackdrop industries={industries} />
+      <HeroMarqueeBackdrop industries={industries} skillsets={skillsets} />
       <HomeFeaturedCarousel
         items={popularVideos}
         newlyAddedItems={newlyAddedVideos}

@@ -14,19 +14,26 @@ const NAV_ITEMS = [
 const PORTAL_HREF = "/user-portal/library";
 const MEMBERSHIP_HREF = "/membership";
 
-/** Index of the "Pick Industry" row — its flyout lists the admin-managed industries. */
-const INDUSTRY_ROW = 1;
+/** Signed-in: portal home with that industry / skillset ticked in the sidebar filters. */
+function optionHref(param: OptionRow["param"], name: string, signedIn: boolean): string {
+  return signedIn ? `/user-portal?${param}=${encodeURIComponent(name)}` : MEMBERSHIP_HREF;
+}
 
 export type HeroIndustry = { id: string; name: string };
+/** Same shape — skillsets from Admin → Skillsets. */
+export type HeroSkillset = HeroIndustry;
 
-/** Industries (from Admin → Industries, in admin order); each links to `href`. */
-function IndustryList({ industries, href }: { industries: HeroIndustry[]; href: string }) {
+/** Rows whose flyout lists admin-managed options; `param` is the portal filter query key. */
+type OptionRow = { items: HeroIndustry[]; param: "industry" | "skillset"; ariaLabel: string };
+
+/** Industries / skillsets (admin order); each opens the portal filtered to it. */
+function OptionList({ row, signedIn }: { row: OptionRow; signedIn: boolean }) {
   return (
-    <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto overscroll-contain" aria-label="Industries">
-      {industries.map((ind) => (
+    <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto overscroll-contain" aria-label={row.ariaLabel}>
+      {row.items.map((ind) => (
         <li key={ind.id}>
           <Link
-            href={href}
+            href={optionHref(row.param, ind.name, signedIn)}
             className="flex w-full min-w-[10rem] items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#212124] px-3 py-2 text-left text-sm font-normal text-white transition-colors hover:bg-[#2a2a2e]"
           >
             <span className="truncate">{ind.name}</span>
@@ -41,17 +48,30 @@ function IndustryList({ industries, href }: { industries: HeroIndustry[]; href: 
 }
 
 /** Nav chevron: `duration-[220ms] ease-out`. Preview: fade in/out only (`opacity` + ease-in-out). */
-export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }) {
+export function HeroEasyNav({
+  industries = [],
+  skillsets = [],
+}: {
+  industries?: HeroIndustry[];
+  skillsets?: HeroSkillset[];
+}) {
   const { user } = useCurrentUser();
+  const signedIn = Boolean(user);
   const destHref = user ? PORTAL_HREF : MEMBERSHIP_HREF;
+  /** Row index → its option list (row 1 "Pick the Industry", row 2 "Pick the Skillsets"). */
+  const optionRows: Record<number, OptionRow> = {
+    1: { items: industries, param: "industry", ariaLabel: "Industries" },
+    2: { items: skillsets, param: "skillset", ariaLabel: "Skillsets" },
+  };
   const [open, setOpen] = useState(false);
   /** Row currently hovered/focused — picks which flyout shows on desktop. */
   const [activeRow, setActiveRow] = useState<number | null>(null);
-  const showIndustries = industries.length > 0;
-  const industryFlyoutOpen = open && activeRow === INDUSTRY_ROW && showIndustries;
+  const activeOptionRow = activeRow !== null ? optionRows[activeRow] : undefined;
+  /** An industry/skillset flyout is showing (hides the default "CEO Playbook" flyout). */
+  const optionFlyoutOpen = open && Boolean(activeOptionRow?.items.length);
   const [isMdUp, setIsMdUp] = useState(false);
-  /** Phone/tablet: industry chips are collapsed until the "Pick Industry" row is tapped. */
-  const [mobileIndustriesOpen, setMobileIndustriesOpen] = useState(false);
+  /** Phone/tablet: option chips stay collapsed until their row is tapped. */
+  const [mobileOpenRow, setMobileOpenRow] = useState<number | null>(null);
   const closeRaf = useRef<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -112,7 +132,10 @@ export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }
         aria-label="Browse by focus"
       >
         {NAV_ITEMS.map(({ label }, index) => {
-          const isIndustryRow = index === INDUSTRY_ROW && showIndustries;
+          const optionRow = optionRows[index]?.items.length ? optionRows[index] : undefined;
+          const isOptionRow = Boolean(optionRow);
+          const mobileOpen = mobileOpenRow === index;
+          const listId = `hero-options-mobile-${index}`;
           const rowClass =
             "group flex w-full items-center justify-between gap-3 rounded-lg border border-white/[0.06] bg-[#2a2a2e] px-4 py-2.5 text-left text-sm font-normal tracking-tight text-white transition-colors hover:bg-[#333338] sm:rounded-xl sm:px-6 sm:py-4 sm:text-base";
           const arrowClass =
@@ -124,24 +147,24 @@ export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }
               onMouseEnter={() => setActiveRow(index)}
               onFocusCapture={() => setActiveRow(index)}
             >
-              {/* Phone/tablet: the Industry row toggles its chips instead of navigating */}
-              {isIndustryRow ? (
+              {/* Phone/tablet: Industry / Skillset rows toggle their chips instead of navigating */}
+              {isOptionRow ? (
                 <button
                   type="button"
-                  onClick={() => setMobileIndustriesOpen((v) => !v)}
-                  aria-expanded={mobileIndustriesOpen}
-                  aria-controls="hero-industries-mobile"
+                  onClick={() => setMobileOpenRow((v) => (v === index ? null : index))}
+                  aria-expanded={mobileOpen}
+                  aria-controls={listId}
                   className={`${rowClass} md:hidden`}
                 >
                   <span className="min-w-0">{label}</span>
-                  <span className={`${arrowClass} ${mobileIndustriesOpen ? "rotate-90" : ""}`} aria-hidden>
+                  <span className={`${arrowClass} ${mobileOpen ? "rotate-90" : ""}`} aria-hidden>
                     ▶
                   </span>
                 </button>
               ) : null}
               <Link
                 href={destHref}
-                className={`${rowClass} ${isIndustryRow ? "max-md:hidden" : ""}`}
+                className={`${rowClass} ${isOptionRow ? "max-md:hidden" : ""}`}
               >
                 <span className="min-w-0">{label}</span>
                 <span
@@ -152,31 +175,31 @@ export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }
                 </span>
               </Link>
 
-              {isIndustryRow ? (
+              {optionRow ? (
                 <>
                   {/* Desktop: flyout to the right of this row, on hover/focus. The gap is padding
                       (not margin) so the pointer never "leaves" while crossing to the list. */}
                   <aside
-                    aria-hidden={!industryFlyoutOpen}
+                    aria-hidden={!(optionFlyoutOpen && activeRow === index)}
                     className={`absolute left-full top-0 z-40 hidden pl-3 transform-gpu transition-opacity duration-[280ms] ease-in-out motion-reduce:transition-none md:block ${
-                      industryFlyoutOpen ? "opacity-100" : "pointer-events-none opacity-0"
+                      optionFlyoutOpen && activeRow === index ? "opacity-100" : "pointer-events-none opacity-0"
                     }`}
                   >
                     <div className="w-56 rounded-xl border border-white/15 bg-[#101010] p-3">
-                      <IndustryList industries={industries} href={destHref} />
+                      <OptionList row={optionRow} signedIn={signedIn} />
                     </div>
                   </aside>
                   {/* Phone/tablet: chips under the row, shown once the row is tapped */}
                   <ul
-                    id="hero-industries-mobile"
-                    hidden={!mobileIndustriesOpen}
+                    id={listId}
+                    hidden={!mobileOpen}
                     className="mt-2 flex flex-wrap gap-2 md:hidden"
-                    aria-label="Industries"
+                    aria-label={optionRow.ariaLabel}
                   >
-                    {industries.map((ind) => (
+                    {optionRow.items.map((ind) => (
                       <li key={ind.id}>
                         <Link
-                          href={destHref}
+                          href={optionHref(optionRow.param, ind.name, signedIn)}
                           className="block rounded-full border border-white/10 bg-[#212124] px-3 py-1 text-xs text-white/85 transition-colors hover:bg-[#2a2a2e]"
                         >
                           {ind.name}
@@ -194,15 +217,15 @@ export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }
       {/* Desktop only: flyout to the right of the first row (hidden while the Industry flyout
           shows). Not shown on phone/tablet — "Choose Playbook" already goes to the library. */}
       <aside
-        aria-hidden={!open || industryFlyoutOpen}
+        aria-hidden={!open || optionFlyoutOpen}
         className={`absolute left-full top-0 z-40 pl-3 transform-gpu transition-opacity duration-[280ms] ease-in-out motion-reduce:transition-none max-md:hidden ${
-          open && !industryFlyoutOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+          open && !optionFlyoutOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <div className="flex w-56 flex-col justify-center gap-2.5 rounded-xl border border-white/15 bg-[#101010] p-3">
         <Link
           href={destHref}
-          tabIndex={isMdUp && open && !industryFlyoutOpen ? 0 : -1}
+          tabIndex={isMdUp && open && !optionFlyoutOpen ? 0 : -1}
           className="flex w-full min-w-[10rem] items-center justify-between gap-2 rounded-lg border border-white/[0.06] bg-[#212124] px-3 py-2 text-left text-sm font-normal text-white transition-colors hover:bg-[#2a2a2e]"
         >
           <span className="truncate">CEO Playbook</span>
@@ -215,7 +238,7 @@ export function HeroEasyNav({ industries = [] }: { industries?: HeroIndustry[] }
         </Link>
         <Link
           href={destHref}
-          tabIndex={isMdUp && open && !industryFlyoutOpen ? 0 : -1}
+          tabIndex={isMdUp && open && !optionFlyoutOpen ? 0 : -1}
           className="flex w-full min-w-[10rem] items-center justify-center rounded-lg border border-white/25 bg-transparent px-3 py-2 text-center text-sm font-bold tracking-tight text-white transition-colors hover:bg-white/[0.06]"
         >
           View all
