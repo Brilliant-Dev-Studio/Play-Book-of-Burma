@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { presignGetUrl, PRESIGN_TTL } from "@/lib/server/s3";
 import { REGIONS, type Region } from "@/lib/profile-options";
 
 export type WatchHrStats = {
@@ -30,19 +31,24 @@ function roundHr(hours: number): number {
 
 export type WatchHrRow = {
   id: string;
-  name: string; // industry name
+  /** Video or podcast title. */
+  name: string;
+  industry: string;
   type: "Playbook" | "SOB";
+  /** Admin edit page for the underlying video / podcast. */
+  href: string;
+  thumbnailUrl: string;
   watchHours: number;
   pctOfTotal: number;
 };
 
 /**
- * Watch hours per industry, split by bucket.
- *  - SOB (video): real WatchProgress seconds, grouped by the lesson's video industry.
- *  - Playbook (audio): podcasts grouped by industry, but 0 hours until audio playback is tracked.
+ * Watch hours per piece of content (each video / podcast episode).
+ *  - SOB (video): WatchProgress seconds summed across all of a video's lessons.
+ *  - Playbook (audio): PodcastProgress seconds per podcast episode.
  * Sorted by watch hours desc; % of total is share of the grand total across both buckets.
  */
-export async function getWatchHrByIndustry(): Promise<WatchHrRow[]> {
+export async function getWatchHrByContent(): Promise<WatchHrRow[]> {
   const [videoProgress, podcastProgress] = await Promise.all([
     prisma.watchProgress.findMany({
       select: {
@@ -50,7 +56,13 @@ export async function getWatchHrByIndustry(): Promise<WatchHrRow[]> {
         lesson: {
           select: {
             video: {
-              select: { industry: { select: { id: true, name: true } } },
+              select: {
+                id: true,
+                titleLine1: true,
+                titleLine2: true,
+                thumbnailKey: true,
+                industry: { select: { name: true } },
+              },
             },
           },
         },
@@ -60,52 +72,75 @@ export async function getWatchHrByIndustry(): Promise<WatchHrRow[]> {
       select: {
         currentSeconds: true,
         podcast: {
-          select: { industry: { select: { id: true, name: true } } },
+          select: {
+            id: true,
+            title: true,
+            thumbnailKey: true,
+            industry: { select: { name: true } },
+          },
         },
       },
     }),
   ]);
 
-  // SOB (video): sum seconds per industry.
-  const videoSeconds = new Map<string, { name: string; seconds: number }>();
+  type Acc = Omit<WatchHrRow, "id" | "watchHours" | "pctOfTotal" | "thumbnailUrl"> & {
+    thumbnailKey: string;
+    seconds: number;
+  };
+  const byKey = new Map<string, Acc>();
+
   for (const p of videoProgress) {
-    const ind = p.lesson.video.industry;
-    const entry = videoSeconds.get(ind.id) ?? { name: ind.name, seconds: 0 };
+    const v = p.lesson.video;
+    const key = `v:${v.id}`;
+    const entry =
+      byKey.get(key) ??
+      {
+        name: [v.titleLine1, v.titleLine2].filter(Boolean).join(" "),
+        industry: v.industry.name,
+        type: "SOB" as const,
+        href: `/admin/videos/${v.id}`,
+        thumbnailKey: v.thumbnailKey,
+        seconds: 0,
+      };
     entry.seconds += p.currentSeconds;
-    videoSeconds.set(ind.id, entry);
+    byKey.set(key, entry);
   }
 
-  // Playbook (audio): sum seconds per industry from real listen data.
-  const audioSeconds = new Map<string, { name: string; seconds: number }>();
   for (const p of podcastProgress) {
-    const ind = p.podcast.industry;
-    const entry = audioSeconds.get(ind.id) ?? { name: ind.name, seconds: 0 };
+    const pod = p.podcast;
+    const key = `p:${pod.id}`;
+    const entry =
+      byKey.get(key) ??
+      {
+        name: pod.title,
+        industry: pod.industry.name,
+        type: "Playbook" as const,
+        href: `/admin/podcasts/${pod.id}`,
+        thumbnailKey: pod.thumbnailKey,
+        seconds: 0,
+      };
     entry.seconds += p.currentSeconds;
-    audioSeconds.set(ind.id, entry);
+    byKey.set(key, entry);
   }
 
-  const rows: Omit<WatchHrRow, "id" | "pctOfTotal">[] = [];
-  for (const { name, seconds } of videoSeconds.values()) {
-    rows.push({ name, type: "SOB", watchHours: roundHr(seconds / 3600) });
-  }
-  for (const { name, seconds } of audioSeconds.values()) {
-    rows.push({ name, type: "Playbook", watchHours: roundHr(seconds / 3600) });
-  }
+  const rows = [...byKey.values()]
+    .filter((r) => r.seconds > 0)
+    .sort((a, b) => b.seconds - a.seconds);
 
-  rows.sort((a, b) => b.watchHours - a.watchHours);
-
-  const grandTotal = rows.reduce((sum, r) => sum + r.watchHours, 0);
+  const grandSeconds = rows.reduce((sum, r) => sum + r.seconds, 0);
   const counters = { Playbook: 0, SOB: 0 };
 
-  return rows.map((r) => {
+  return Promise.all(rows.map(async ({ seconds, thumbnailKey, ...r }) => {
     counters[r.type] += 1;
     const prefix = r.type === "Playbook" ? "POB" : "SOB";
     return {
       ...r,
+      thumbnailUrl: await presignGetUrl(thumbnailKey, PRESIGN_TTL.image),
       id: `#${prefix}-${String(counters[r.type]).padStart(3, "0")}`,
-      pctOfTotal: grandTotal > 0 ? Math.round((r.watchHours / grandTotal) * 100) : 0,
+      watchHours: roundHr(seconds / 3600),
+      pctOfTotal: grandSeconds > 0 ? Math.round((seconds / grandSeconds) * 100) : 0,
     };
-  });
+  }));
 }
 
 export type WatchHrMonthPoint = {

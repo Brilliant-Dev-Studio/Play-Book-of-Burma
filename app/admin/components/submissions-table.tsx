@@ -170,7 +170,7 @@ export function SubmissionsTable() {
       )}
 
       <div className={`overflow-x-auto rounded-2xl border border-white/15 bg-black ${loading ? "opacity-60" : ""}`}>
-        <table className="w-full min-w-[1100px] text-sm">
+        <table className="w-full min-w-[1300px] text-sm">
           <thead>
             <tr className="bg-coral text-black">
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">ID</th>
@@ -180,6 +180,7 @@ export function SubmissionsTable() {
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Plan</th>
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Amount</th>
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Method</th>
+              <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Note</th>
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Submitted</th>
               <th className="px-4 py-3 text-left font-bold whitespace-nowrap">Status</th>
               <th className="px-4 py-3 text-right font-bold whitespace-nowrap">Actions</th>
@@ -188,7 +189,7 @@ export function SubmissionsTable() {
           <tbody>
             {!loading && uiRows.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-10 text-center text-white/50">
+                <td colSpan={11} className="px-4 py-10 text-center text-white/50">
                   No submissions in this view.
                 </td>
               </tr>
@@ -202,6 +203,15 @@ export function SubmissionsTable() {
                 <td className="px-4 py-4 whitespace-nowrap">{r.plan}</td>
                 <td className="px-4 py-4 whitespace-nowrap">{r.amount}</td>
                 <td className="px-4 py-4 whitespace-nowrap">{r.paymentMethod}</td>
+                <td className="max-w-[220px] px-4 py-4 text-white/70">
+                  {r.note ? (
+                    <p className="line-clamp-2 break-words" title={r.note}>
+                      {r.note}
+                    </p>
+                  ) : (
+                    <span className="text-white/30">—</span>
+                  )}
+                </td>
                 <td className="px-4 py-4 whitespace-nowrap text-white/70">{r.submittedAt}</td>
                 <td className="px-4 py-4">
                   <StatusPill status={r.status} />

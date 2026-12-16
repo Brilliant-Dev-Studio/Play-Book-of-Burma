@@ -5,7 +5,7 @@ import { WatchHrOverviewChart } from "@/app/admin/components/watch-hr-overview-c
 import {
   getSubscriberDemographics,
   getWatchHrStats,
-  getWatchHrByIndustry,
+  getWatchHrByContent,
   getWatchHrMonthlySeries,
 } from "@/lib/server/subscribers-stats";
 
@@ -13,7 +13,7 @@ export default async function AdminSubscribersPage() {
   const [demographics, watchHr, watchHrRows, watchHrSeries] = await Promise.all([
     getSubscriberDemographics(),
     getWatchHrStats(),
-    getWatchHrByIndustry(),
+    getWatchHrByContent(),
     getWatchHrMonthlySeries(),
   ]);
 

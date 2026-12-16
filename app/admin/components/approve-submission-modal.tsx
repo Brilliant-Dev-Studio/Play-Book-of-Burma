@@ -345,14 +345,6 @@ export function ApproveSubmissionModal({
                 <p className={labelClass}>Phone</p>
                 <p className="mt-1 text-sm text-white/90">{submission.phone}</p>
               </div>
-              {submission.note && (
-                <div>
-                  <p className={labelClass}>Note from user</p>
-                  <p className="mt-1 rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80">
-                    {submission.note}
-                  </p>
-                </div>
-              )}
             </div>
           </div>
 
@@ -497,6 +489,13 @@ export function ApproveSubmissionModal({
                   disabled={readOnly || busy || created !== null}
                 />
               </div>
+            </div>
+
+            <div>
+              <p className={labelClass}>Note from user</p>
+              <p className="mt-1 whitespace-pre-wrap break-words rounded-md border border-white/10 bg-black/30 px-3 py-2 text-sm text-white/80">
+                {submission.note || <span className="text-white/35">No note provided.</span>}
+              </p>
             </div>
 
             <div>

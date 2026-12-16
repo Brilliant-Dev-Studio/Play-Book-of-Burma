@@ -30,6 +30,7 @@ export function WatchHrSection({
   rows: WatchHrRow[];
 }) {
   const [active, setActive] = useState<Tab>("All");
+  const [showAll, setShowAll] = useState(false);
 
   // Playbook = audio, SOB = video (per product spec).
   const hoursByTab: Record<Tab, number> = {
@@ -41,9 +42,8 @@ export function WatchHrSection({
   const total = hoursByTab[active];
   const perSubscriber = subscribers > 0 ? total / subscribers : 0;
 
-  const visibleRows = (
-    active === "All" ? rows : rows.filter((r) => r.type === active)
-  ).slice(0, MAX_ROWS);
+  const tabRows = active === "All" ? rows : rows.filter((r) => r.type === active);
+  const visibleRows = showAll ? tabRows : tabRows.slice(0, MAX_ROWS);
 
   return (
     <section>
@@ -93,14 +93,17 @@ export function WatchHrSection({
       </div>
 
       <div className="rounded-2xl border border-white/15 bg-black p-5">
-        <div className="mb-3 flex justify-end">
-          <Link
-            href="#"
-            className="text-sm font-semibold text-white transition-colors hover:text-coral"
-          >
-            View All
-          </Link>
-        </div>
+        {tabRows.length > MAX_ROWS && (
+          <div className="mb-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setShowAll((v) => !v)}
+              className="text-sm font-semibold text-white transition-colors hover:text-coral"
+            >
+              {showAll ? "Show Less" : `View All (${tabRows.length})`}
+            </button>
+          </div>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -126,7 +129,38 @@ export function WatchHrSection({
                 visibleRows.map((r) => (
                   <tr key={r.id} className="text-white/85">
                     <td className="px-3 py-4">{r.id}</td>
-                    <td className="px-3 py-4">{r.name}</td>
+                    <td className="max-w-[260px] px-3 py-3">
+                      <Link
+                        href={r.href}
+                        title={r.name}
+                        className="group flex items-center gap-3"
+                      >
+                        <span
+                          className={`relative shrink-0 overflow-hidden rounded-md bg-white/10 ${
+                            r.type === "SOB" ? "h-9 w-16" : "size-10"
+                          }`}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={r.thumbnailUrl}
+                            alt=""
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.style.visibility = "hidden";
+                            }}
+                          />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-white transition-colors group-hover:text-coral">
+                            {r.name}
+                          </span>
+                          <span className="block truncate text-xs text-white/45">
+                            {r.industry}
+                          </span>
+                        </span>
+                      </Link>
+                    </td>
                     <td className="px-3 py-4">{r.type}</td>
                     <td className="px-3 py-4">{fmtHr(r.watchHours)}</td>
                     <td className="px-3 py-4">{r.pctOfTotal} %</td>
