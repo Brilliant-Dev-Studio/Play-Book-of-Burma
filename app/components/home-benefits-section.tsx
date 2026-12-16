@@ -12,7 +12,7 @@ const BENEFITS: readonly {
   image: StaticImageData;
 }[] = [
   {
-    title: "Learn Directly from Leading CEOs and Experts",
+    title: "Learn Directly from CEOs and Experts",
     body:
       "Life lesson, success, and failure behind the business they built. Insights that changed their life and business in Myanmar.",
     image: benefit1,
@@ -20,11 +20,11 @@ const BENEFITS: readonly {
   {
     title: "Learn Today, Execute Tomorrow",
     body:
-      "Learning material is designed easier to understand through step-by-step guidelines, checklists, and action items.",
+      "Learning material is designed easier to understand through step-by-step guidelines, checklists, summary and action items.",
     image: benefit2,
   },
   {
-    title: "Learn Anytime, Anywhere.",
+    title: "Learn Anytime, Anywhere",
     body:
       "Even if you live far from Yangon, you can learn closely from CEOs and founders 24/7, anytime, anywhere with no limitation.",
     image: benefit3,
