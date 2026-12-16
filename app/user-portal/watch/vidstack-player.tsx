@@ -181,7 +181,8 @@ function CenterControls({
       </button>
       <button
         type="button"
-        className={`${btn} h-14 w-14 bg-white/15 backdrop-blur-sm sm:h-16 sm:w-16`}
+        // Same translucent dark circle as the shared PlayCircle (app/components/play-circle.tsx).
+        className={`${btn} h-14 w-14 bg-[rgba(20,20,22,0.6)] sm:h-16 sm:w-16`}
         onClick={(e) => (paused ? remote.play(e.nativeEvent) : remote.pause(e.nativeEvent))}
         aria-label={paused ? "Play" : "Pause"}
       >

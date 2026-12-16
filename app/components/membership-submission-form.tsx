@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   membershipFormFieldClass,
   membershipPayLabelClass,
@@ -38,16 +38,37 @@ async function uploadScreenshot(original: File): Promise<string> {
   return key;
 }
 
-export function MembershipSubmissionForm() {
+type PlanKey = "SIX_MONTHS" | "TWELVE_MONTHS";
+
+export type MembershipFormPlan = { key: PlanKey; label: string; priceMmk: number };
+
+const FALLBACK_PLANS: MembershipFormPlan[] = [
+  { key: "SIX_MONTHS", label: "6 Months", priceMmk: 0 },
+  { key: "TWELVE_MONTHS", label: "12 Months", priceMmk: 0 },
+];
+
+function planOptionLabel(p: MembershipFormPlan): string {
+  return p.priceMmk > 0 ? `${p.label} — ${p.priceMmk.toLocaleString("en-US")} MMK` : p.label;
+}
+
+export function MembershipSubmissionForm({ plans }: { plans?: MembershipFormPlan[] }) {
+  const planOptions = plans && plans.length > 0 ? plans : FALLBACK_PLANS;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [dialCode, setDialCode] = useState("+95");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [plan, setPlan] = useState<PlanKey>(planOptions[0].key);
   const [file, setFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  function clearFile() {
+    setFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -67,7 +88,7 @@ export function MembershipSubmissionForm() {
           fullName: name.trim(),
           email: email.trim(),
           phone: `${dialCode}${phone.trim()}`,
-          plan: "SIX_MONTHS",
+          plan,
           paymentMethod: "KBZ_PAY",
           screenshotKey,
           note: note.trim() || undefined,
@@ -79,7 +100,7 @@ export function MembershipSubmissionForm() {
       setEmail("");
       setPhone("");
       setNote("");
-      setFile(null);
+      clearFile();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -173,18 +194,62 @@ export function MembershipSubmissionForm() {
         </div>
       </div>
 
+      {/* Membership plan */}
+      <div>
+        <label className={membershipPayLabelClass} htmlFor="pay-plan">Choose your membership</label>
+        <div className="relative">
+          <select
+            id="pay-plan"
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as PlanKey)}
+            disabled={submitting}
+            className={`${membershipFormFieldClass} cursor-pointer appearance-none pr-11 disabled:opacity-60`}
+          >
+            {planOptions.map((p) => (
+              <option key={p.key} value={p.key} className="bg-zinc-900">
+                {planOptionLabel(p)}
+              </option>
+            ))}
+          </select>
+          <svg
+            className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-white/55"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden
+          >
+            <path d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" />
+          </svg>
+        </div>
+      </div>
+
       {/* Screenshot */}
       <div>
         <label className={membershipPayLabelClass} htmlFor="pay-screenshot">Upload payment screenshot</label>
-        <input
-          id="pay-screenshot"
-          type="file"
-          accept="image/*"
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          className={membershipFormFileClass}
-          disabled={submitting}
-          required
-        />
+        <div className="relative">
+          <input
+            ref={fileInputRef}
+            id="pay-screenshot"
+            type="file"
+            accept="image/*"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            className={`${membershipFormFileClass} ${file ? "pr-12" : ""}`}
+            disabled={submitting}
+            required
+          />
+          {file && (
+            <button
+              type="button"
+              onClick={clearFile}
+              disabled={submitting}
+              aria-label="Remove screenshot"
+              className="absolute right-2.5 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-coral disabled:opacity-50"
+            >
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} className="size-4" aria-hidden>
+                <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+              </svg>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Note */}

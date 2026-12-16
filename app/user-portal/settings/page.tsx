@@ -46,7 +46,7 @@ type RowKey = "name" | "password" | "age" | "gender" | "region";
 type Msg = { kind: "ok" | "err"; text: string } | null;
 
 const inputClass =
-  "w-full rounded-md border border-white/15 bg-black/40 px-3 py-2 text-white outline-none focus:border-coral [color-scheme:dark]";
+  "w-full rounded-md border border-white/15 bg-black/40 px-3 py-2 text-white outline-none placeholder:text-white/35 focus:border-coral [color-scheme:dark]";
 
 function formatDate(iso: string | null): string {
   if (!iso) return "—";
@@ -188,11 +188,13 @@ function PasswordField({
   value,
   onChange,
   autoComplete,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
+  placeholder?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -203,6 +205,7 @@ function PasswordField({
           type={visible ? "text" : "password"}
           value={value}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           onChange={(e) => onChange(e.target.value)}
           className={`${inputClass} pr-11`}
         />
@@ -625,7 +628,8 @@ export default function SettingsPage() {
                 onChange={(v) => setPwd((p) => ({ ...p, current: v }))}
               />
               <PasswordField
-                label="New password (min 8 characters)"
+                label="New password"
+                placeholder="Min 8 chars + number, e.g. 123qwerA"
                 autoComplete="new-password"
                 value={pwd.next}
                 onChange={(v) => setPwd((p) => ({ ...p, next: v }))}

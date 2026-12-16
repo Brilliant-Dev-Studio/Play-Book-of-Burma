@@ -24,7 +24,7 @@ export function paragraph(html: string, padBottom = 14): string {
   return `
 <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%">
   <tr>
-    <td style="padding:0 0 ${padBottom}px;font-family:${SANS};font-size:17px;font-weight:700;line-height:1.4;color:#ffffff;">
+    <td style="padding:0 0 ${padBottom}px;font-family:${SANS};font-size:17px;font-weight:400;line-height:1.4;color:#ffffff;">
       ${html}
     </td>
   </tr>
@@ -55,13 +55,17 @@ export function whiteBox(
 ): string {
   const { spaced = true, size = 28, font = "serif" } = opts;
   const family = font === "sans" ? SANS : SERIF;
+  // Short numeric codes (reset code) must stay on one line; the `.code` class shrinks them on
+  // phones. Longer values (temp passwords, titles) may still wrap.
+  const isCode = spaced && font === "sans";
   return `
 <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%" style="margin:0 0 22px;">
   <tr>
-    <td align="center" bgcolor="#ffffff"
+    <td align="center" bgcolor="#ffffff" class="${isCode ? "code" : ""}"
         style="background-color:#ffffff;padding:20px 16px;font-family:${family};font-size:${size}px;
                font-weight:700;font-style:italic;line-height:1.25;color:#000000;text-align:center;
-               letter-spacing:${spaced ? (font === "sans" ? "0.55em" : "0.4em") : "0"};word-break:break-all;">
+               letter-spacing:${spaced ? (font === "sans" ? "0.55em" : "0.4em") : "0"};
+               ${isCode ? "white-space:nowrap;" : "word-break:break-all;"}">
       ${html}
     </td>
   </tr>
@@ -88,8 +92,8 @@ export function steps(items: string[]): string {
     .map(
       (item, i) => `
   <tr>
-    <td valign="top" style="width:34px;padding:0 0 10px;font-family:${SANS};font-size:17px;font-weight:700;line-height:1.45;color:#ffffff;">${i + 1}.</td>
-    <td valign="top" style="padding:0 0 10px;font-family:${SANS};font-size:17px;font-weight:700;line-height:1.45;color:#ffffff;">${item}</td>
+    <td valign="top" style="width:34px;padding:0 0 10px;font-family:${SANS};font-size:17px;font-weight:400;line-height:1.45;color:#ffffff;">${i + 1}.</td>
+    <td valign="top" style="padding:0 0 10px;font-family:${SANS};font-size:17px;font-weight:400;line-height:1.45;color:#ffffff;">${item}</td>
   </tr>`,
     )
     .join("");
@@ -115,5 +119,5 @@ export function button(label: string, href: string): string {
 }
 
 export function link(label: string, href: string): string {
-  return `<a href="${href}" target="_blank" style="color:${CORAL};font-weight:700;text-decoration:underline;">${label}</a>`;
+  return `<a href="${href}" target="_blank" style="color:${CORAL};font-weight:400;text-decoration:underline;">${label}</a>`;
 }

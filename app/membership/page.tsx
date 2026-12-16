@@ -361,7 +361,13 @@ export default async function MembershipPage() {
             </HowPayStepCard>
 
             <HowPayStepCard step={2} title="Fill in the following information" accent>
-              <MembershipSubmissionForm />
+              <MembershipSubmissionForm
+                plans={plans.map((p) => ({
+                  key: p.key,
+                  label: `${p.months} Months`,
+                  priceMmk: p.priceMmk,
+                }))}
+              />
             </HowPayStepCard>
 
             <HowPayStepCard step={3} title="Approval in Not more than 30 mins">

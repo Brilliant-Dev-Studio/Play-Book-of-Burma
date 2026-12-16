@@ -59,8 +59,8 @@ export function shell(
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <meta name="format-detection" content="telephone=no, date=no, address=no, email=no"/>
 <meta name="x-apple-disable-message-reformatting"/>
-<meta name="color-scheme" content="dark only"/>
-<meta name="supported-color-schemes" content="dark"/>
+<meta name="color-scheme" content="light only"/>
+<meta name="supported-color-schemes" content="light"/>
 <link href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet"/>
 <title>Playbook of Burma</title>
 <style>
@@ -69,7 +69,9 @@ table,td{mso-table-lspace:0;mso-table-rspace:0;border-collapse:collapse;}
 img{border:0;outline:0;line-height:100%;text-decoration:none;-ms-interpolation-mode:bicubic;}
 a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important;}
 @media (max-width:620px){
+  .outer{padding:16px 0!important;}
   .card{width:100%!important;}
+  .code{font-size:34px!important;letter-spacing:0.3em!important;padding:18px 8px!important;}
   .px{padding-left:22px!important;padding-right:22px!important;}
   .banner{width:100%!important;height:auto!important;}
   .title{font-size:26px!important;}
@@ -78,12 +80,12 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 </style>
 <!--[if gte mso 9]><xml><o:OfficeDocumentSettings><o:AllowPNG/><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml><![endif]-->
 </head>
-<body style="margin:0;padding:0;background-color:#2b2b2b;" bgcolor="#2b2b2b">
-<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#2b2b2b" style="background-color:#2b2b2b;">
-<tr><td align="center" style="padding:24px 10px;">
+<body style="margin:0;padding:0;background-color:#f4f4f4;" bgcolor="#f4f4f4">
+<table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f4f4f4" style="background-color:#f4f4f4;">
+<tr><td class="outer" align="center" style="padding:24px 10px;">
 
 <table class="card" width="600" border="0" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#000000"
-       style="width:600px;max-width:600px;background-color:#000000;border:1px solid #d9d9d9;">
+       style="width:600px;max-width:600px;background-color:#000000;">
 
   <!-- Logo -->
   <tr>
@@ -163,7 +165,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 
   <!-- Footer -->
   <tr>
-    <td align="center" style="padding:0 20px 26px;font-family:${SANS};font-size:15px;font-weight:700;line-height:1.4;color:#ffffff;">
+    <td align="center" style="padding:0 20px 26px;font-family:${SANS};font-size:15px;font-weight:400;line-height:1.4;color:#ffffff;">
       &copy;${yr} Playbook of Burma<br/>
       24/7 Access to Playbook behind Founders &amp; CEO in Myanmar<br/>
       <a href="${SITE}" target="_blank" style="color:${CORAL};text-decoration:none;">Visit playbookofburma.com</a>

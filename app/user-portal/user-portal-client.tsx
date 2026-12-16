@@ -264,10 +264,13 @@ function NewlyAddedSection({ items }: { items: NewlyAddedItem[] }) {
   return (
     <section>
       <div className="mb-5 flex items-end justify-between gap-3 sm:mb-8 sm:gap-4">
-        <div className="min-w-0 flex-1">
-          {/* One line from sm up: size scales with the viewport so the full sentence fits beside
-              the arrows; phones (too narrow for one line at a readable size) wrap. */}
-          <h2 className="font-hero-display text-[1.3rem] font-normal italic leading-[1.15] text-white text-balance sm:overflow-hidden sm:text-ellipsis sm:whitespace-nowrap sm:text-[clamp(1rem,2.5vw,2.4rem)] md:leading-[1.12]">
+        <div className="@container min-w-0 flex-1">
+          {/* One line from sm up: size follows this column's width (container query) so the
+              sentence — ~22.7em wide in this font — always fits beside the arrows, whether the
+              filter sidebar is open or closed. Phones (too narrow for one line) wrap.
+              The font has no bold-italic file, so weight comes from a thin same-colour stroke
+              (font-bold would be faux-bolded by the browser and smear). */}
+          <h2 className="font-hero-display text-[1.5rem] font-normal italic [-webkit-text-stroke:0.025em_currentColor] leading-[1.15] text-white text-balance sm:overflow-hidden sm:text-ellipsis sm:whitespace-nowrap sm:text-[clamp(1rem,4.2cqw,3.25rem)] md:leading-[1.12]">
             If you dream big, will you give us 15 mins a day to change your life?
           </h2>
           <p className="mt-1.5 text-sm font-medium text-white/85 sm:mt-2 sm:text-lg sm:text-white">
