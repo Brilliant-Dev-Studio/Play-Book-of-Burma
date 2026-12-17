@@ -34,7 +34,7 @@ export default async function UserPortalPage({
         thumbnailKey: true,
         durationLabel: true,
         durationSeconds: true,
-        playbook: true,
+        playbooks: { orderBy: [{ order: "asc" }, { name: "asc" }], select: { name: true } },
         instructor: { select: { name: true, title: true } },
         industry: { select: { name: true } },
         skillset: { select: { name: true } },
@@ -75,8 +75,6 @@ export default async function UserPortalPage({
     getHomePodcastGroups(),
   ]);
 
-  const playbookLabels: Record<string, string> = { CEO_PLAYBOOK: "CEO Playbook" };
-
   const mapVideo = async (v: (typeof videos)[number]): Promise<NewlyAddedItem> => ({
     id: v.id,
     titleLine1: v.titleLine1,
@@ -85,7 +83,7 @@ export default async function UserPortalPage({
     instructorTitle: v.instructor.title,
     duration: displayDurationLabel(v.durationLabel, v.durationSeconds),
     thumbnailUrl: await presignGetUrl(v.thumbnailKey, PRESIGN_TTL.image),
-    playbook: playbookLabels[v.playbook] ?? v.playbook,
+    playbooks: v.playbooks.map((p) => p.name),
     industry: v.industry.name,
     skillset: v.skillset.name,
   });

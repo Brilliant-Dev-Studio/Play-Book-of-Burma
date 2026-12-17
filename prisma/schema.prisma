@@ -12,32 +12,32 @@ enum Role {
 }
 
 model User {
-  id                 String      @id @default(cuid())
-  email              String      @unique
-  displayName        String?
-  phone              String?
-  photoKey           String?
-  passwordHash       String
-  tempPasswordPlain  String?
-  emailVerified      Boolean     @default(false)
-  role               Role        @default(USER)
-  mustChangePassword Boolean     @default(false)
-  resetCode          String?
-  resetCodeExpiry    DateTime?
-  resetVerified      Boolean     @default(false)
-  isActive           Boolean     @default(true)
-  gender             Gender?
-  birthYear          Int?
-  region             Region?
-  membership         Membership?
-  bookmarks          Bookmark[]
-  notes              Note[]
-  podcastNotes       PodcastNote[]
-  watchProgress      WatchProgress[]
-  podcastProgress    PodcastProgress[]
+  id                   String                @id @default(cuid())
+  email                String                @unique
+  displayName          String?
+  phone                String?
+  photoKey             String?
+  passwordHash         String
+  tempPasswordPlain    String?
+  emailVerified        Boolean               @default(false)
+  role                 Role                  @default(USER)
+  mustChangePassword   Boolean               @default(false)
+  resetCode            String?
+  resetCodeExpiry      DateTime?
+  resetVerified        Boolean               @default(false)
+  isActive             Boolean               @default(true)
+  gender               Gender?
+  birthYear            Int?
+  region               Region?
+  membership           Membership?
+  bookmarks            Bookmark[]
+  notes                Note[]
+  podcastNotes         PodcastNote[]
+  watchProgress        WatchProgress[]
+  podcastProgress      PodcastProgress[]
   playbookAchievements PlaybookAchievement[]
-  createdAt          DateTime    @default(now())
-  updatedAt          DateTime    @updatedAt
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 }
 
 model Bookmark {
@@ -53,26 +53,28 @@ model Bookmark {
 }
 
 model Podcast {
-  id                   String            @id @default(cuid())
-  title                String
-  description          String
-  /** About-tab bullets when split; empty → use description in clients. */
-  biographyParagraphs  String[]          @default([])
-  audioKey             String
-  thumbnailKey         String
-  season               Int               @default(1)
-  episodeOrder         Int               @default(0)
-  durationSeconds      Int               @default(0)
-  durationLabel        String            @default("")
-  popular              Boolean           @default(false)
-  industryId           String
-  industry             Industry          @relation(fields: [industryId], references: [id])
-  chapters             PodcastChapter[]
-  podcastNotes         PodcastNote[]
-  podcastProgress      PodcastProgress[]
-  publishedAt     DateTime          @default(now())
-  createdAt       DateTime          @default(now())
-  updatedAt       DateTime          @updatedAt
+  id                  String            @id @default(cuid())
+  title               String
+  description         String
+  /**
+   * About-tab bullets when split; empty → use description in clients.
+   */
+  biographyParagraphs String[]          @default([])
+  audioKey            String
+  thumbnailKey        String
+  season              Int               @default(1)
+  episodeOrder        Int               @default(0)
+  durationSeconds     Int               @default(0)
+  durationLabel       String            @default("")
+  popular             Boolean           @default(false)
+  industryId          String
+  industry            Industry          @relation(fields: [industryId], references: [id])
+  chapters            PodcastChapter[]
+  podcastNotes        PodcastNote[]
+  podcastProgress     PodcastProgress[]
+  publishedAt         DateTime          @default(now())
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   @@index([season, episodeOrder])
   @@index([popular])
@@ -238,17 +240,17 @@ enum MembershipPlan {
 /// above. The tier itself (SIX_MONTHS / TWELVE_MONTHS) stays a fixed enum —
 /// only the display/pricing details are editable here.
 model Plan {
-  id         String         @id @default(cuid())
-  key        MembershipPlan @unique
-  name       String
-  months     Int
-  priceMmk   Int
-  perks      String[]
-  featured   Boolean        @default(false)
-  isActive   Boolean        @default(true)
-  sortOrder  Int            @default(0)
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  id        String         @id @default(cuid())
+  key       MembershipPlan @unique
+  name      String
+  months    Int
+  priceMmk  Int
+  perks     String[]
+  featured  Boolean        @default(false)
+  isActive  Boolean        @default(true)
+  sortOrder Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
 }
 
 enum SubmissionStatus {
@@ -274,8 +276,22 @@ enum ContentType {
   PODCAST
 }
 
-enum Playbook {
-  CEO_PLAYBOOK
+/// A curated collection of videos (e.g. "CEO Playbook"), managed in Admin → Playbooks.
+/// A video can belong to several playbooks. Shown as a filter on the web user portal and,
+/// with `showOnMobile`, as a chip in the mobile app's category row.
+model Playbook {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  order        Int      @default(0)
+  /// Chip text in the mobile app's category row (Home / Library). Null → use `name`.
+  mobileLabel  String?
+  /// Whether this playbook appears as a chip in the mobile app ("Newly Added" is always first).
+  showOnMobile Boolean  @default(false)
+  videos       Video[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([order])
 }
 
 model Industry {
@@ -286,10 +302,10 @@ model Industry {
   mobileLabel  String?
   /// Whether this industry appears as a chip in the mobile app ("Newly Added" is always first).
   showOnMobile Boolean   @default(false)
-  videos    Video[]
-  podcasts  Podcast[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  videos       Video[]
+  podcasts     Podcast[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@index([order])
 }
@@ -312,39 +328,45 @@ enum PublishStatus {
 }
 
 model Video {
-  id                  String         @id @default(cuid())
-  type                ContentType    @default(VIDEO)
-  playbook            Playbook       @default(CEO_PLAYBOOK)
-  industryId          String
-  industry            Industry       @relation(fields: [industryId], references: [id])
-  skillsetId          String
-  skillset            Skillset       @relation(fields: [skillsetId], references: [id])
-  titleLine1          String
-  titleLine2          String?
-  description         String
-  /** Watch sidebar card heading (Biography detail). Empty → titleLine1+2. */
-  sidebarTitle        String?
-  /** Watch sidebar card body under the heading. Empty → description. */
-  sidebarDescription  String?
-  instructorId        String
-  instructor          Instructor     @relation(fields: [instructorId], references: [id])
-  thumbnailKey        String
-  heroImageKey            String?
-  trailerKey              String?
-  trailerThumbnailKey     String?
-  guidebookKey            String?
-  guidebookCoverKey       String?
-  /** Admin-written blurb under “Download Learning Resources”. Empty → fallback template. */
-  guidebookDescription    String?
-  durationSeconds     Int            @default(0)
-  durationLabel       String
-  status              PublishStatus  @default(DRAFT)
-  publishedAt         DateTime?
-  lessons             Lesson[]
-  skillsetItems       SkillsetItem[]
+  id                   String                @id @default(cuid())
+  type                 ContentType           @default(VIDEO)
+  playbooks            Playbook[]
+  industryId           String
+  industry             Industry              @relation(fields: [industryId], references: [id])
+  skillsetId           String
+  skillset             Skillset              @relation(fields: [skillsetId], references: [id])
+  titleLine1           String
+  titleLine2           String?
+  description          String
+  /**
+   * Watch sidebar card heading (Biography detail). Empty → titleLine1+2.
+   */
+  sidebarTitle         String?
+  /**
+   * Watch sidebar card body under the heading. Empty → description.
+   */
+  sidebarDescription   String?
+  instructorId         String
+  instructor           Instructor            @relation(fields: [instructorId], references: [id])
+  thumbnailKey         String
+  heroImageKey         String?
+  trailerKey           String?
+  trailerThumbnailKey  String?
+  guidebookKey         String?
+  guidebookCoverKey    String?
+  /**
+   * Admin-written blurb under “Download Learning Resources”. Empty → fallback template.
+   */
+  guidebookDescription String?
+  durationSeconds      Int                   @default(0)
+  durationLabel        String
+  status               PublishStatus         @default(DRAFT)
+  publishedAt          DateTime?
+  lessons              Lesson[]
+  skillsetItems        SkillsetItem[]
   playbookAchievements PlaybookAchievement[]
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
 }
 
 model Instructor {
@@ -359,13 +381,13 @@ model Instructor {
 }
 
 model Lesson {
-  id              String     @id @default(cuid())
+  id              String          @id @default(cuid())
   videoId         String
-  video           Video      @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  video           Video           @relation(fields: [videoId], references: [id], onDelete: Cascade)
   order           Int
   title           String
   videoKey        String
-  durationSeconds Int        @default(0)
+  durationSeconds Int             @default(0)
   durationLabel   String
   details         String
   /// Optional per-lesson thumbnail (S3 key). Clients fall back to the video thumbnail when null.

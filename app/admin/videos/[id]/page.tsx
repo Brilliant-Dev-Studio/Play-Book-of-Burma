@@ -12,12 +12,13 @@ export default async function EditVideoPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [video, instructors, industries, skillsets] = await Promise.all([
+  const [video, instructors, industries, skillsets, playbooks] = await Promise.all([
     prisma.video.findUnique({
       where: { id },
       include: {
         lessons: { orderBy: { order: "asc" } },
         skillsetItems: { orderBy: { order: "asc" } },
+        playbooks: { select: { id: true } },
       },
     }),
     prisma.instructor.findMany({
@@ -32,6 +33,10 @@ export default async function EditVideoPage({
       orderBy: [{ order: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
     }),
+    prisma.playbook.findMany({
+      orderBy: [{ order: "asc" }, { name: "asc" }],
+      select: { id: true, name: true },
+    }),
   ]);
 
   if (!video) notFound();
@@ -39,7 +44,7 @@ export default async function EditVideoPage({
   const initial: VideoFormInitial = {
     id: video.id,
     type: video.type,
-    playbook: video.playbook,
+    playbookIds: video.playbooks.map((p) => p.id),
     industryId: video.industryId,
     skillsetId: video.skillsetId,
     titleLine1: video.titleLine1,
@@ -109,6 +114,7 @@ export default async function EditVideoPage({
         instructors={instructors}
         industries={industries}
         skillsets={skillsets}
+        playbooks={playbooks}
       />
     </div>
   );

@@ -94,6 +94,14 @@ function IconTag({ className }: { className?: string }) {
     </svg>
   );
 }
+function IconBook({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
+      <path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5a2.5 2.5 0 0 0 0 5H19" />
+      <path d="M9 7h6" />
+    </svg>
+  );
+}
 function IconSparkles({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
@@ -130,6 +138,7 @@ const NAV: NavItem[] = [
   { label: "Submissions", href: "/admin/submissions", icon: IconInbox },
   { label: "Plans", href: "/admin/plans", icon: IconTicket },
   { label: "Instructors", href: "/admin/instructors", icon: IconUserCircle },
+  { label: "Playbooks", href: "/admin/playbooks", icon: IconBook },
   { label: "Industries", href: "/admin/industries", icon: IconTag },
   { label: "Skillsets", href: "/admin/skillsets", icon: IconSparkles },
   { label: "Videos", href: "/admin/videos", icon: IconPlay },

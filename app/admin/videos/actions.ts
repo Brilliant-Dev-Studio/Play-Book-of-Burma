@@ -27,7 +27,8 @@ type SkillsetInput = { title: string; description: string; imageKey: string };
 export type VideoFormInput = {
   id?: string;
   type: "VIDEO" | "PODCAST";
-  playbook: "CEO_PLAYBOOK";
+  /** Playbooks (Admin → Playbooks) this video belongs to; may be empty. */
+  playbookIds: string[];
   industryId: string;
   skillsetId: string;
   titleLine1: string;
@@ -61,6 +62,7 @@ function clean(input: VideoFormInput): VideoFormInput {
     guidebookDescription: input.guidebookDescription?.trim() || undefined,
     instructorId: input.instructorId.trim(),
     industryId: input.industryId.trim(),
+    playbookIds: [...new Set((input.playbookIds ?? []).map((id) => id.trim()).filter(Boolean))],
     skillsetId: input.skillsetId.trim(),
     durationLabel: input.durationLabel.trim(),
     lessons: input.lessons
@@ -105,6 +107,10 @@ async function validate(input: VideoFormInput): Promise<string[]> {
       select: { id: true },
     });
     if (!exists) errors.push("Selected industry does not exist.");
+  }
+  if (input.playbookIds.length > 0) {
+    const found = await prisma.playbook.count({ where: { id: { in: input.playbookIds } } });
+    if (found !== input.playbookIds.length) errors.push("A selected playbook does not exist.");
   }
   if (!input.skillsetId) {
     errors.push("Skillset is required.");
@@ -164,7 +170,6 @@ export async function saveVideo(
 
   const data = {
     type: cleaned.type,
-    playbook: cleaned.playbook,
     industryId: cleaned.industryId,
     skillsetId: cleaned.skillsetId,
     titleLine1: cleaned.titleLine1,
@@ -207,6 +212,7 @@ export async function saveVideo(
           where: { id },
           data: {
             ...data,
+            playbooks: { set: cleaned.playbookIds.map((pid) => ({ id: pid })) },
             skillsetItems: {
               deleteMany: {},
               create: cleaned.skillsetItems.map((s, i) => ({ ...s, order: i })),
@@ -258,6 +264,7 @@ export async function saveVideo(
       const created = await prisma.video.create({
         data: {
           ...data,
+          playbooks: { connect: cleaned.playbookIds.map((pid) => ({ id: pid })) },
           lessons: {
             create: cleaned.lessons.map((l, i) => ({
               id: l.id,

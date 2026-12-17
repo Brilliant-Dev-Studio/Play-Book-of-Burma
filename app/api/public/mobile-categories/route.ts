@@ -1,17 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { PLAYBOOK_CATEGORY_PREFIX } from "@/lib/server/video-category-filter";
 
-// Category chips for the mobile app's Home / Library rows, managed in Admin → Industries
-// ("Show on mobile" + "Mobile name"). The app always puts its own "Newly Added" chip first;
-// `industry` is the value to pass back as `?industry=` to /api/public/videos.
+// Category chips for the mobile app's Home / Library rows: playbooks (Admin → Playbooks) then
+// industries (Admin → Industries), each where "Mobile" is ticked, labelled with its "Mobile name".
+// The app always puts its own "Newly Added" chip first. `industry` is the value to pass back as
+// `?industry=` to /api/public/videos — an industry name, or `playbook:<id>` for a playbook chip
+// (kept in the one field so already-installed app builds handle playbook chips unchanged).
 export async function GET() {
-  const rows = await prisma.industry.findMany({
-    where: { showOnMobile: true },
-    orderBy: [{ order: "asc" }, { name: "asc" }],
-    select: { name: true, mobileLabel: true },
-  });
+  const order = [{ order: "asc" as const }, { name: "asc" as const }];
+  const select = { id: true, name: true, mobileLabel: true };
+  const [playbooks, industries] = await Promise.all([
+    prisma.playbook.findMany({ where: { showOnMobile: true }, orderBy: order, select }),
+    prisma.industry.findMany({ where: { showOnMobile: true }, orderBy: order, select }),
+  ]);
+  const label = (r: { name: string; mobileLabel: string | null }) => r.mobileLabel?.trim() || r.name;
 
   return NextResponse.json({
-    categories: rows.map((r) => ({ industry: r.name, label: r.mobileLabel?.trim() || r.name })),
+    categories: [
+      ...playbooks.map((r) => ({
+        industry: `${PLAYBOOK_CATEGORY_PREFIX}${r.id}`,
+        label: label(r),
+        type: "playbook" as const,
+      })),
+      ...industries.map((r) => ({ industry: r.name, label: label(r), type: "industry" as const })),
+    ],
   });
 }

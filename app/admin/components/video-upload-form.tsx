@@ -144,12 +144,14 @@ export function VideoUploadForm({
   instructors,
   industries,
   skillsets,
+  playbooks,
 }: {
   mode: "create" | "edit";
   initial?: VideoFormInitial;
   instructors: InstructorOption[];
   industries: TaxonomyOption[];
   skillsets: TaxonomyOption[];
+  playbooks: TaxonomyOption[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -167,6 +169,12 @@ export function VideoUploadForm({
   const [industryId, setIndustryId] = useState<string>(
     initial?.industryId ?? industries[0]?.id ?? "",
   );
+  const [playbookIds, setPlaybookIds] = useState<string[]>(
+    // New videos start in the first playbook (they all used to be "CEO Playbook").
+    initial?.playbookIds ?? (mode === "create" && playbooks[0] ? [playbooks[0].id] : []),
+  );
+  const togglePlaybook = (id: string) =>
+    setPlaybookIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   const [skillsetId, setSkillsetId] = useState<string>(
     initial?.skillsetId ?? skillsets[0]?.id ?? "",
   );
@@ -217,7 +225,7 @@ export function VideoUploadForm({
     return {
       id: initial?.id,
       type: "VIDEO",
-      playbook: "CEO_PLAYBOOK",
+      playbookIds,
       industryId,
       skillsetId,
       titleLine1,
@@ -566,6 +574,40 @@ export function VideoUploadForm({
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Playbooks</label>
+            {playbooks.length === 0 ? (
+              <p className="text-sm text-white/55">
+                No playbooks yet — create one in Admin → Playbooks.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {playbooks.map((p) => {
+                  const checked = playbookIds.includes(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={checked}
+                      onClick={() => togglePlaybook(p.id)}
+                      className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
+                        checked
+                          ? "border-coral bg-coral/15 text-white"
+                          : "border-white/15 text-white/70 hover:border-white/35 hover:text-white"
+                      }`}
+                    >
+                      {checked ? "✓ " : ""}
+                      {p.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-1.5 text-xs text-white/45">
+              Optional. A video can be in several playbooks.
+            </p>
           </div>
 
           <div>

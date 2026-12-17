@@ -11,7 +11,7 @@ export type TaxonomyRow = {
   videoCount: number;
   /** Optional — Industries also count podcasts (they block deletion too). */
   podcastCount?: number;
-  /** Industries only (with `mobileFields`): chip text + visibility in the mobile app. */
+  /** Industries / Playbooks only (with `mobileFields`): chip text + visibility in the mobile app. */
   mobileLabel?: string;
   showOnMobile?: boolean;
 };
@@ -39,7 +39,7 @@ export function TaxonomyManager({
   items: TaxonomyRow[];
   save: SaveFn;
   remove: DeleteFn;
-  /** Show the "Mobile name" + "Mobile" (show as app chip) columns — Industries only. */
+  /** Show the "Mobile name" + "Mobile" (show as app chip) columns — Industries / Playbooks. */
   mobileFields?: boolean;
 }) {
   const router = useRouter();

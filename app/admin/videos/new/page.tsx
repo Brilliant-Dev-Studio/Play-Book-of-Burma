@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { VideoUploadForm } from "@/app/admin/components/video-upload-form";
 
 export default async function NewVideoPage() {
-  const [instructors, industries, skillsets] = await Promise.all([
+  const [instructors, industries, skillsets, playbooks] = await Promise.all([
     prisma.instructor.findMany({
       orderBy: [{ name: "asc" }],
       select: { id: true, name: true, title: true },
@@ -12,6 +12,10 @@ export default async function NewVideoPage() {
       select: { id: true, name: true },
     }),
     prisma.skillset.findMany({
+      orderBy: [{ order: "asc" }, { name: "asc" }],
+      select: { id: true, name: true },
+    }),
+    prisma.playbook.findMany({
       orderBy: [{ order: "asc" }, { name: "asc" }],
       select: { id: true, name: true },
     }),
@@ -32,6 +36,7 @@ export default async function NewVideoPage() {
         instructors={instructors}
         industries={industries}
         skillsets={skillsets}
+        playbooks={playbooks}
       />
     </div>
   );

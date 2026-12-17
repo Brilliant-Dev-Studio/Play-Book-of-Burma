@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { videoCategoryWhere } from "@/lib/server/video-category-filter";
 import { displayDurationLabel } from "@/lib/format-duration";
 import { presignGetUrl, PRESIGN_TTL } from "@/lib/server/s3";
 
@@ -10,7 +11,6 @@ import { presignGetUrl, PRESIGN_TTL } from "@/lib/server/s3";
 // original route's auth behavior is never touched.
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const industry = searchParams.get("industry") ?? undefined;
   const skillset = searchParams.get("skillset") ?? undefined;
   const sort = searchParams.get("sort") ?? "newest";
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10));
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 
   const where = {
     status: "PUBLISHED" as const,
-    ...(industry ? { industry: { name: industry } } : {}),
+    ...videoCategoryWhere(searchParams),
     ...(skillset ? { skillset: { name: skillset } } : {}),
   };
 

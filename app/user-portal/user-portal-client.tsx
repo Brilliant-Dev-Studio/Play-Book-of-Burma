@@ -43,7 +43,8 @@ export type NewlyAddedItem = {
   instructorName: string;
   instructorTitle: string;
   duration: string;
-  playbook: string;
+  /** Names of the playbooks (Admin → Playbooks) this video is in. */
+  playbooks: string[];
   industry: string;
   skillset: string;
 };
@@ -73,15 +74,15 @@ function filterPlaybooks(
   if (optionsByGroup.size === 0) return items;
   return items.filter((v) => {
     for (const [heading, opts] of optionsByGroup) {
-      const value =
+      const values =
         heading === "Industry"
-          ? v.industry
+          ? [v.industry]
           : heading === "Skillsets"
-            ? v.skillset
+            ? [v.skillset]
             : heading === "Playbook"
-              ? v.playbook
-              : "";
-      if (!opts.has(value)) return false;
+              ? v.playbooks
+              : [];
+      if (!values.some((value) => opts.has(value))) return false;
     }
     return true;
   });
