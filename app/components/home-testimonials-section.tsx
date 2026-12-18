@@ -1,36 +1,39 @@
 "use client";
 
 import Image from "next/image";
-import clientAvatar from "@/app/assets/client.png";
+import arkarHtutAvatar from "@/app/assets/testimonials/arkar-htut.jpg";
+import myaPhuAvatar from "@/app/assets/testimonials/mya-phu.jpg";
+import graceWinAvatar from "@/app/assets/testimonials/grace-win.jpg";
+import zarNiMyoAvatar from "@/app/assets/testimonials/zar-ni-myo.jpg";
 
 const TESTIMONIALS = [
   {
-    name: "Ko Leon Oo,",
-    role: "Yangon University’s Student",
-    quote:
-      "Playbook of Burma changed how I think about business. Listening to real founders talk through their mistakes taught me more than any textbook did.",
-    avatarUrl: clientAvatar,
-  },
-  {
-    name: "Ma Thandar Win,",
-    role: "Startup Founder",
-    quote:
-      "Every episode feels like sitting down with a mentor. I picked up frameworks I use in my own company every single week.",
-    avatarUrl: clientAvatar,
-  },
-  {
-    name: "Ko Zayar Htet,",
+    name: "Zar Ni Myo,",
     role: "Marketing Manager",
     quote:
-      "The interviews are honest and practical, not the usual polished corporate talk. It's rare to find Myanmar business content this real.",
-    avatarUrl: clientAvatar,
+      "I am about to start my own business without a plan. After watching these lessons, I picked up the right framework to avoid the risk. It really saves me a lot.",
+    avatarUrl: zarNiMyoAvatar,
   },
   {
-    name: "Ma Su Myat,",
-    role: "MBA Student",
+    name: "Grace Win,",
+    role: "Professional",
     quote:
-      "I recommend Playbook of Burma to every classmate. The stories from local CEOs connect directly to what we study, but with real context.",
-    avatarUrl: clientAvatar,
+      "Now I understand the importance of cash flow. Best platform for founders.",
+    avatarUrl: graceWinAvatar,
+  },
+  {
+    name: "Arkar Htut,",
+    role: "Founder",
+    quote:
+      "Truly inspiring. I live in Mandalay and admire the G&G Convenience Store near my house. This is my first opportunity to learn directly from their CEO.",
+    avatarUrl: arkarHtutAvatar,
+  },
+  {
+    name: "Mya Phu,",
+    role: "International Student",
+    quote:
+      "Founder of Rangoon Tea House's advice means a lot to me. I will be more careful about rental prices when opening my dream restaurants.",
+    avatarUrl: myaPhuAvatar,
   },
 ] as const;
 
