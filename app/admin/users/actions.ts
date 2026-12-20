@@ -117,6 +117,105 @@ export async function regenerateTempPassword(
   return { ok: true, tempPassword };
 }
 
+export type UpdateSubscriberInput = {
+  id: string;
+  displayName: string;
+  phone?: string;
+  plan: Plan | "NONE";
+  expiresAt?: string;
+};
+
+type UpdateSubscriberResult = { ok: true } | { ok: false; errors: string[] };
+
+function isPlan(value: string): value is Plan {
+  return value === "SIX_MONTHS" || value === "TWELVE_MONTHS";
+}
+
+export async function updateSubscriber(
+  input: UpdateSubscriberInput,
+): Promise<UpdateSubscriberResult> {
+  await requireAdmin();
+
+  const id = input.id.trim();
+  const displayName = input.displayName.trim();
+  const phone = input.phone?.trim() || null;
+  const plan = input.plan;
+  const expiresAtRaw = input.expiresAt?.trim() || undefined;
+
+  const errors: string[] = [];
+  if (!id) errors.push("User id is required.");
+  if (!displayName) errors.push("Display name is required.");
+  if (plan !== "NONE" && !isPlan(plan)) errors.push("Invalid plan.");
+  if (plan !== "NONE" && expiresAtRaw && Number.isNaN(new Date(expiresAtRaw).getTime())) {
+    errors.push("Invalid expiry date.");
+  }
+  if (errors.length > 0) return { ok: false, errors };
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      role: true,
+      membership: { select: { id: true, approvedAt: true, status: true } },
+    },
+  });
+  if (!user || user.role !== "USER") {
+    return { ok: false, errors: ["User not found."] };
+  }
+
+  const now = new Date();
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id },
+        data: { displayName, phone },
+      });
+
+      if (plan === "NONE") {
+        if (user.membership) {
+          await tx.membership.delete({ where: { userId: id } });
+        }
+        return;
+      }
+
+      const expiresAt = expiresAtRaw
+        ? new Date(expiresAtRaw)
+        : computeExpiresAt(plan, now);
+      const approvedAt =
+        user.membership?.status === "APPROVED" && user.membership.approvedAt
+          ? user.membership.approvedAt
+          : now;
+
+      await tx.membership.upsert({
+        where: { userId: id },
+        create: {
+          userId: id,
+          status: "APPROVED",
+          plan,
+          approvedAt: now,
+          expiresAt,
+        },
+        update: {
+          status: "APPROVED",
+          plan,
+          approvedAt,
+          expiresAt,
+        },
+      });
+    });
+
+    revalidatePath("/admin/users");
+    revalidatePath(`/admin/users/${id}`);
+    revalidatePath("/admin");
+    revalidatePath("/admin/expiring");
+    return { ok: true };
+  } catch (err) {
+    console.error("updateSubscriber error:", err);
+    return { ok: false, errors: ["Failed to update subscriber."] };
+  }
+}
+
 export async function createSubscriber(
   input: SubscriberFormInput,
 ): Promise<SubscriberFormResult> {

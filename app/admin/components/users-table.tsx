@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { deleteUser, setUserLock } from "@/app/admin/users/actions";
 
 type DisplayStatus = "ACTIVE" | "PENDING" | "EXPIRED" | "NONE";
@@ -312,6 +313,13 @@ export function UsersTable({ users }: { users: UserRow[] }) {
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
+                    <Link
+                      href={`/admin/users/${u.id}`}
+                      title="Edit user"
+                      className="rounded-md border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-white/80 transition-colors hover:bg-white/[0.08]"
+                    >
+                      Edit
+                    </Link>
                     <button
                       type="button"
                       title={u.isActive ? "Lock account" : "Unlock account"}
