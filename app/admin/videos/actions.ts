@@ -51,6 +51,10 @@ export type VideoFormInput = {
   skillsetItems: SkillsetInput[];
 };
 
+/** Admin video saves talk to a remote DB and rewrite nested rows, so the
+ * Prisma default 5s transaction timeout is too short on a slow round-trip. */
+const VIDEO_WRITE_TX = { maxWait: 10_000, timeout: 30_000 } as const;
+
 function clean(input: VideoFormInput): VideoFormInput {
   return {
     ...input,
@@ -202,13 +206,22 @@ export async function saveVideo(
     if (id) {
       const existingLessons = await prisma.lesson.findMany({
         where: { videoId: id },
-        select: { id: true, videoKey: true },
+        select: {
+          id: true,
+          videoKey: true,
+          title: true,
+          durationSeconds: true,
+          durationLabel: true,
+          details: true,
+          thumbnailKey: true,
+          order: true,
+        },
       });
       const existingById = new Map(existingLessons.map((l) => [l.id, l] as const));
       const keptIds = cleaned.lessons.map((l) => l.id);
 
-      await prisma.$transaction([
-        prisma.video.update({
+      await prisma.$transaction(async (tx) => {
+        await tx.video.update({
           where: { id },
           data: {
             ...data,
@@ -218,14 +231,26 @@ export async function saveVideo(
               create: cleaned.skillsetItems.map((s, i) => ({ ...s, order: i })),
             },
           },
-        }),
+        });
         // Only drop lessons the admin actually removed from the form — not
         // every lesson on every save. Cascades Bookmark/Note/WatchProgress
         // only for rows genuinely gone, not for an unrelated metadata edit.
-        prisma.lesson.deleteMany({ where: { videoId: id, id: { notIn: keptIds } } }),
-        ...cleaned.lessons.map((l, i) => {
+        await tx.lesson.deleteMany({ where: { videoId: id, id: { notIn: keptIds } } });
+
+        for (const [i, l] of cleaned.lessons.entries()) {
           const existing = existingById.get(l.id);
           const videoKeyChanged = !existing || existing.videoKey !== l.videoKey;
+          const lessonUnchanged =
+            !!existing &&
+            !videoKeyChanged &&
+            existing.title === l.title &&
+            existing.durationSeconds === l.durationSeconds &&
+            existing.durationLabel === l.durationLabel &&
+            existing.details === l.details &&
+            (existing.thumbnailKey ?? null) === (l.thumbnailKey ?? null) &&
+            existing.order === i;
+          if (lessonUnchanged) continue;
+
           const lessonData = {
             title: l.title,
             videoKey: l.videoKey,
@@ -235,7 +260,7 @@ export async function saveVideo(
             thumbnailKey: l.thumbnailKey ?? null,
             order: i,
           };
-          return prisma.lesson.upsert({
+          await tx.lesson.upsert({
             where: { id: l.id },
             create: { id: l.id, videoId: id!, ...lessonData, sourceHeightPx: l.sourceHeightPx },
             update: {
@@ -251,8 +276,8 @@ export async function saveVideo(
                 : {}),
             },
           });
-        }),
-      ]);
+        }
+      }, VIDEO_WRITE_TX);
 
       cleaned.lessons.forEach((l) => {
         const existing = existingById.get(l.id);
@@ -296,19 +321,22 @@ export async function saveVideo(
     try {
       const jobId = await submitTranscodeJob(target.lessonId, target.videoKey, target.sourceHeightPx);
       const planned = plannedRenditionKeys(target.videoKey, target.sourceHeightPx);
-      await prisma.$transaction([
-        prisma.lesson.update({
-          where: { id: target.lessonId },
-          data: { transcodeStatus: "PROCESSING", transcodeJobId: jobId, transcodeError: null },
-        }),
-        ...planned.map((p) =>
-          prisma.lessonRendition.upsert({
-            where: { lessonId_quality: { lessonId: target.lessonId, quality: p.quality } },
-            create: { lessonId: target.lessonId, quality: p.quality, videoKey: p.key, status: "PROCESSING" },
-            update: { videoKey: p.key, status: "PROCESSING" },
+      await prisma.$transaction(
+        [
+          prisma.lesson.update({
+            where: { id: target.lessonId },
+            data: { transcodeStatus: "PROCESSING", transcodeJobId: jobId, transcodeError: null },
           }),
-        ),
-      ]);
+          ...planned.map((p) =>
+            prisma.lessonRendition.upsert({
+              where: { lessonId_quality: { lessonId: target.lessonId, quality: p.quality } },
+              create: { lessonId: target.lessonId, quality: p.quality, videoKey: p.key, status: "PROCESSING" },
+              update: { videoKey: p.key, status: "PROCESSING" },
+            }),
+          ),
+        ],
+        VIDEO_WRITE_TX,
+      );
     } catch (err) {
       console.error(`Transcode submission failed for lesson ${target.lessonId}:`, err);
       await prisma.lesson
@@ -342,19 +370,22 @@ export async function retryTranscode(
   try {
     const jobId = await submitTranscodeJob(lesson.id, lesson.videoKey, lesson.sourceHeightPx);
     const planned = plannedRenditionKeys(lesson.videoKey, lesson.sourceHeightPx);
-    await prisma.$transaction([
-      prisma.lesson.update({
-        where: { id: lesson.id },
-        data: { transcodeStatus: "PROCESSING", transcodeJobId: jobId, transcodeError: null },
-      }),
-      ...planned.map((p) =>
-        prisma.lessonRendition.upsert({
-          where: { lessonId_quality: { lessonId: lesson.id, quality: p.quality } },
-          create: { lessonId: lesson.id, quality: p.quality, videoKey: p.key, status: "PROCESSING" },
-          update: { videoKey: p.key, status: "PROCESSING" },
+    await prisma.$transaction(
+      [
+        prisma.lesson.update({
+          where: { id: lesson.id },
+          data: { transcodeStatus: "PROCESSING", transcodeJobId: jobId, transcodeError: null },
         }),
-      ),
-    ]);
+        ...planned.map((p) =>
+          prisma.lessonRendition.upsert({
+            where: { lessonId_quality: { lessonId: lesson.id, quality: p.quality } },
+            create: { lessonId: lesson.id, quality: p.quality, videoKey: p.key, status: "PROCESSING" },
+            update: { videoKey: p.key, status: "PROCESSING" },
+          }),
+        ),
+      ],
+      VIDEO_WRITE_TX,
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await prisma.lesson
@@ -382,10 +413,13 @@ export async function syncTranscodeStatus(
   try {
     const job = await getJobStatus(lesson.transcodeJobId);
     if (job.status === "COMPLETE") {
-      await prisma.$transaction([
-        prisma.lesson.update({ where: { id: lesson.id }, data: { transcodeStatus: "READY" } }),
-        prisma.lessonRendition.updateMany({ where: { lessonId: lesson.id }, data: { status: "READY" } }),
-      ]);
+      await prisma.$transaction(
+        [
+          prisma.lesson.update({ where: { id: lesson.id }, data: { transcodeStatus: "READY" } }),
+          prisma.lessonRendition.updateMany({ where: { lessonId: lesson.id }, data: { status: "READY" } }),
+        ],
+        VIDEO_WRITE_TX,
+      );
       revalidatePath(`/admin/videos/${lesson.videoId}`);
       return { ok: true, status: "READY" };
     }
