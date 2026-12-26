@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { displayDurationLabel } from "@/lib/format-duration";
 import { presignGetUrl, PRESIGN_TTL } from "@/lib/server/s3";
 import { getSession } from "@/lib/server/auth-helpers";
+import { RENDITION_HEIGHT } from "@/lib/server/mediaconvert";
 import { HomeMembershipCta } from "@/app/components/home-membership-cta";
 import { TrailerSection } from "./trailer-section";
 import { SkillsetCarousel } from "./skillset-carousel";
@@ -40,6 +41,7 @@ export async function VideoDetail({
       instructor: true,
       lessons: { orderBy: { order: "asc" } },
       skillsetItems: { orderBy: { order: "asc" } },
+      trailerRenditions: { where: { status: "READY" } },
     },
   });
   if (!video) notFound();
@@ -73,6 +75,20 @@ export async function VideoDetail({
       ),
     ),
   ]);
+
+  // Transcoded trailer renditions → the player's Quality menu. Empty until the job is READY,
+  // and then the player falls back to the single source file.
+  const trailerQualities =
+    trailerUrl && video.trailerTranscodeStatus === "READY"
+      ? await Promise.all(
+          video.trailerRenditions.map(async (r) => ({
+            label: `${RENDITION_HEIGHT[r.quality]}p`,
+            height: RENDITION_HEIGHT[r.quality],
+            url: await presignGetUrl(r.videoKey, PRESIGN_TTL.video),
+            isSource: false,
+          })),
+        )
+      : [];
 
   const title = [video.titleLine1, video.titleLine2].filter(Boolean).join(" ");
 
@@ -158,6 +174,7 @@ export async function VideoDetail({
             <div className="mx-auto max-w-4xl">
               <TrailerSection
                 trailerUrl={trailerUrl}
+                qualities={trailerQualities}
                 posterUrl={trailerThumbnailUrl ?? thumbnailUrl}
                 title={`${title} — Trailer`}
               />

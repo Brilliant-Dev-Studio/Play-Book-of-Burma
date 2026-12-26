@@ -328,45 +328,51 @@ enum PublishStatus {
 }
 
 model Video {
-  id                   String                @id @default(cuid())
-  type                 ContentType           @default(VIDEO)
-  playbooks            Playbook[]
-  industryId           String
-  industry             Industry              @relation(fields: [industryId], references: [id])
-  skillsetId           String
-  skillset             Skillset              @relation(fields: [skillsetId], references: [id])
-  titleLine1           String
-  titleLine2           String?
-  description          String
+  id                     String                @id @default(cuid())
+  type                   ContentType           @default(VIDEO)
+  playbooks              Playbook[]
+  industryId             String
+  industry               Industry              @relation(fields: [industryId], references: [id])
+  skillsetId             String
+  skillset               Skillset              @relation(fields: [skillsetId], references: [id])
+  titleLine1             String
+  titleLine2             String?
+  description            String
   /**
    * Watch sidebar card heading (Biography detail). Empty → titleLine1+2.
    */
-  sidebarTitle         String?
+  sidebarTitle           String?
   /**
    * Watch sidebar card body under the heading. Empty → description.
    */
-  sidebarDescription   String?
-  instructorId         String
-  instructor           Instructor            @relation(fields: [instructorId], references: [id])
-  thumbnailKey         String
-  heroImageKey         String?
-  trailerKey           String?
-  trailerThumbnailKey  String?
-  guidebookKey         String?
-  guidebookCoverKey    String?
+  sidebarDescription     String?
+  instructorId           String
+  instructor             Instructor            @relation(fields: [instructorId], references: [id])
+  thumbnailKey           String
+  heroImageKey           String?
+  trailerKey             String?
+  trailerThumbnailKey    String?
+  /// Quality-rendition transcoding of the trailer (MediaConvert), same pipeline
+  /// as Lesson. trailerKey stays the untouched source.
+  trailerTranscodeStatus TranscodeStatus       @default(PENDING)
+  trailerTranscodeJobId  String?
+  trailerTranscodeError  String?
+  trailerRenditions      TrailerRendition[]
+  guidebookKey           String?
+  guidebookCoverKey      String?
   /**
    * Admin-written blurb under “Download Learning Resources”. Empty → fallback template.
    */
-  guidebookDescription String?
-  durationSeconds      Int                   @default(0)
-  durationLabel        String
-  status               PublishStatus         @default(DRAFT)
-  publishedAt          DateTime?
-  lessons              Lesson[]
-  skillsetItems        SkillsetItem[]
-  playbookAchievements PlaybookAchievement[]
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  guidebookDescription   String?
+  durationSeconds        Int                   @default(0)
+  durationLabel          String
+  status                 PublishStatus         @default(DRAFT)
+  publishedAt            DateTime?
+  lessons                Lesson[]
+  skillsetItems          SkillsetItem[]
+  playbookAchievements   PlaybookAchievement[]
+  createdAt              DateTime              @default(now())
+  updatedAt              DateTime              @updatedAt
 }
 
 model Instructor {
@@ -437,6 +443,22 @@ model LessonRendition {
   updatedAt DateTime         @updatedAt
 
   @@unique([lessonId, quality])
+  @@index([status])
+}
+
+/// One MediaConvert output per rung for a Video's trailer (Video.trailerKey is
+/// the implicit source and is never duplicated here).
+model TrailerRendition {
+  id        String           @id @default(cuid())
+  videoId   String
+  video     Video            @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  quality   RenditionQuality
+  videoKey  String
+  status    TranscodeStatus  @default(PROCESSING)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([videoId, quality])
   @@index([status])
 }
 

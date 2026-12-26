@@ -104,10 +104,17 @@ async function getClient(): Promise<MediaConvertClient> {
   return cachedClient;
 }
 
+/**
+ * Trailers have no probed source height, so cap their ladder at 1080p rather
+ * than upscaling a typical 1080p trailer into a 2160p rendition.
+ */
+export const TRAILER_MAX_HEIGHT_PX = 1080;
+
 export async function submitTranscodeJob(
-  lessonId: string,
+  ownerId: string,
   sourceKey: string,
   sourceHeightPx?: number | null,
+  ownerKind: "lesson" | "trailer" = "lesson",
 ): Promise<string> {
   if (!roleArn) throw new Error("MEDIACONVERT_ROLE_ARN is not configured.");
 
@@ -148,7 +155,7 @@ export async function submitTranscodeJob(
   const { Job } = await client.send(
     new CreateJobCommand({
       Role: roleArn,
-      UserMetadata: { lessonId },
+      UserMetadata: ownerKind === "lesson" ? { lessonId: ownerId } : { trailerVideoId: ownerId },
       Settings: {
         Inputs: [
           {

@@ -3,6 +3,7 @@
 import { PlayCircle } from "@/app/components/play-circle";
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import type { QualitySource } from "@/app/user-portal/watch/vidstack-player";
 
 const VidstackPlayer = dynamic(
   () => import("@/app/user-portal/watch/vidstack-player"),
@@ -16,10 +17,13 @@ const VidstackPlayer = dynamic(
 
 export function TrailerSection({
   trailerUrl,
+  qualities,
   posterUrl,
   title,
 }: {
   trailerUrl: string;
+  /** Transcoded renditions for the Quality menu; empty → single source. */
+  qualities?: QualitySource[];
   posterUrl: string;
   title: string;
 }) {
@@ -28,7 +32,7 @@ export function TrailerSection({
   if (playing) {
     return (
       <div className="overflow-hidden rounded-2xl shadow-[0_20px_56px_rgba(0,0,0,0.55)] ring-1 ring-white/12 md:rounded-3xl">
-        <VidstackPlayer src={trailerUrl} poster={posterUrl} title={title} />
+        <VidstackPlayer src={trailerUrl} qualities={qualities} poster={posterUrl} title={title} />
       </div>
     );
   }

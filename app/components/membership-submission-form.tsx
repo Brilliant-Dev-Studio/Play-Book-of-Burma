@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   membershipFormFieldClass,
   membershipPayLabelClass,
@@ -38,6 +38,23 @@ async function uploadScreenshot(original: File): Promise<string> {
   return key;
 }
 
+/**
+ * iPhone photos are often HEIC, which only Safari can display. Convert them to JPEG as soon
+ * as they're picked, so the preview shows in every browser and admins (on any browser) can
+ * open the uploaded screenshot. heic-to is loaded only when a HEIC file is actually picked.
+ */
+function isHeic(f: File): boolean {
+  return /image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+}
+
+async function heicToJpeg(f: File): Promise<File> {
+  // heic-to bundles a current libheif (heic2any's is too old for recent iPhone photos).
+  const { heicTo } = await import("heic-to");
+  const blob = await heicTo({ blob: f, type: "image/jpeg", quality: 0.9 });
+  const base = f.name.replace(/\.[^.]+$/, "") || "screenshot";
+  return new File([blob], `${base}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
+}
+
 type PlanKey = "SIX_MONTHS" | "TWELVE_MONTHS";
 
 export type MembershipFormPlan = { key: PlanKey; label: string; priceMmk: number };
@@ -60,10 +77,35 @@ export function MembershipSubmissionForm({ plans }: { plans?: MembershipFormPlan
   const [note, setNote] = useState("");
   const [plan, setPlan] = useState<PlanKey>(planOptions[0].key);
   const [file, setFile] = useState<File | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+
+  // Local preview of the picked screenshot, so the user can check it before submitting.
+  const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  async function onPickFile(picked: File | null) {
+    setError(null);
+    if (!picked || !isHeic(picked)) return setFile(picked);
+    setPreparing(true);
+    try {
+      setFile(await heicToJpeg(picked));
+    } catch (err) {
+      console.warn("HEIC conversion failed:", err);
+      // Conversion failed (corrupt/unsupported HEIC): keep the original so the upload still works.
+      setFile(picked);
+    } finally {
+      setPreparing(false);
+    }
+  }
 
   function clearFile() {
     setFile(null);
@@ -231,9 +273,9 @@ export function MembershipSubmissionForm({ plans }: { plans?: MembershipFormPlan
             id="pay-screenshot"
             type="file"
             accept="image/*"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            onChange={(e) => void onPickFile(e.target.files?.[0] ?? null)}
             className={`${membershipFormFileClass} ${file ? "pr-12" : ""}`}
-            disabled={submitting}
+            disabled={submitting || preparing}
             required
           />
           {file && (
@@ -250,6 +292,53 @@ export function MembershipSubmissionForm({ plans }: { plans?: MembershipFormPlan
             </button>
           )}
         </div>
+        {preparing && (
+          <div className="mt-3 flex aspect-[4/3] w-full animate-pulse items-center justify-center rounded-xl border border-white/[0.12] bg-zinc-950/55 text-xs text-white/50">
+            Preparing preview…
+          </div>
+        )}
+        {previewUrl && !preparing && (
+          <button
+            type="button"
+            onClick={() => previewDialogRef.current?.showModal()}
+            className="mt-3 block w-full cursor-zoom-in overflow-hidden rounded-xl border border-white/[0.12] bg-zinc-200 focus-visible:outline-2 focus-visible:outline-coral"
+            aria-label="View screenshot larger"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={previewUrl} alt="Payment screenshot preview" className="block h-auto w-full" />
+          </button>
+        )}
+        {/* Native <dialog>: Esc closes it, focus stays inside, renders above everything. */}
+        <dialog
+          ref={previewDialogRef}
+          onClick={(e) => {
+            // Backdrop click (the dialog element itself, not the image) closes it.
+            if (e.target === e.currentTarget) e.currentTarget.close();
+          }}
+          className="m-auto max-h-[92dvh] max-w-[92vw] overflow-visible bg-transparent p-0 backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+          aria-label="Payment screenshot"
+        >
+          {previewUrl && (
+            <div className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={previewUrl}
+                alt="Payment screenshot"
+                className="block max-h-[92dvh] max-w-[92vw] rounded-xl bg-zinc-200 object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => previewDialogRef.current?.close()}
+                aria-label="Close preview"
+                className="absolute right-2 top-2 flex size-9 items-center justify-center rounded-full bg-black/70 text-white transition-colors hover:bg-black focus-visible:outline-2 focus-visible:outline-coral"
+              >
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.8} className="size-4" aria-hidden>
+                  <path d="M5 5l10 10M15 5L5 15" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </dialog>
       </div>
 
       {/* Note */}
@@ -275,7 +364,7 @@ export function MembershipSubmissionForm({ plans }: { plans?: MembershipFormPlan
       <div className="flex justify-end border-t border-white/[0.08] pt-3">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || preparing}
           className="rounded-xl bg-coral px-7 py-3 text-sm font-bold uppercase tracking-widest text-white shadow-[0_8px_28px_rgba(236,113,71,0.35)] transition-[transform,box-shadow,opacity] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_36px_rgba(236,113,71,0.42)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-coral motion-reduce:hover:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "SUBMITTING…" : "SUBMIT"}

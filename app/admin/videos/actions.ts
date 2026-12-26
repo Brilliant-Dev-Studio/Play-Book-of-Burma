@@ -5,7 +5,12 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/server/auth-helpers";
 import { isAllowedKey } from "@/lib/server/s3";
-import { getJobStatus, plannedRenditionKeys, submitTranscodeJob } from "@/lib/server/mediaconvert";
+import {
+  getJobStatus,
+  plannedRenditionKeys,
+  submitTranscodeJob,
+  TRAILER_MAX_HEIGHT_PX,
+} from "@/lib/server/mediaconvert";
 
 type LessonInput = {
   /** Client-generated (crypto.randomUUID()) for a new row, the real DB id when editing — lets
@@ -201,9 +206,14 @@ export async function saveVideo(
   // is an external network call, and a DB transaction shouldn't sit open
   // across one).
   const transcodeTargets: { lessonId: string; videoKey: string; sourceHeightPx: number | null }[] = [];
+  // Trailer whose file is new or changed — transcoded the same way, after the write.
+  let trailerToTranscode: string | null = null;
 
   try {
     if (id) {
+      const existingVideo = await prisma.video.findUnique({ where: { id }, select: { trailerKey: true } });
+      const trailerChanged = (existingVideo?.trailerKey ?? null) !== data.trailerKey;
+      if (trailerChanged) trailerToTranscode = data.trailerKey;
       const existingLessons = await prisma.lesson.findMany({
         where: { videoId: id },
         select: {
@@ -225,6 +235,14 @@ export async function saveVideo(
           where: { id },
           data: {
             ...data,
+            ...(trailerChanged
+              ? {
+                  trailerTranscodeStatus: "PENDING" as const,
+                  trailerTranscodeJobId: null,
+                  trailerTranscodeError: null,
+                  trailerRenditions: { deleteMany: {} },
+                }
+              : {}),
             playbooks: { set: cleaned.playbookIds.map((pid) => ({ id: pid })) },
             skillsetItems: {
               deleteMany: {},
@@ -307,6 +325,7 @@ export async function saveVideo(
         },
       });
       id = created.id;
+      trailerToTranscode = data.trailerKey;
       cleaned.lessons.forEach((l) =>
         transcodeTargets.push({ lessonId: l.id, videoKey: l.videoKey, sourceHeightPx: l.sourceHeightPx ?? null }),
       );
@@ -351,9 +370,46 @@ export async function saveVideo(
     }
   }
 
+  if (trailerToTranscode && id) await submitTrailerTranscode(id, trailerToTranscode);
+
   revalidatePath("/admin/videos");
   revalidatePath("/"); // home hero industry list depends on which industries have published videos
   return { ok: true, id };
+}
+
+/** Submits the trailer's MediaConvert job and records the planned renditions; marks FAILED on error. */
+async function submitTrailerTranscode(videoId: string, trailerKey: string): Promise<void> {
+  try {
+    const jobId = await submitTranscodeJob(videoId, trailerKey, TRAILER_MAX_HEIGHT_PX, "trailer");
+    const planned = plannedRenditionKeys(trailerKey, TRAILER_MAX_HEIGHT_PX);
+    await prisma.$transaction(
+      [
+        prisma.video.update({
+          where: { id: videoId },
+          data: { trailerTranscodeStatus: "PROCESSING", trailerTranscodeJobId: jobId, trailerTranscodeError: null },
+        }),
+        ...planned.map((p) =>
+          prisma.trailerRendition.upsert({
+            where: { videoId_quality: { videoId, quality: p.quality } },
+            create: { videoId, quality: p.quality, videoKey: p.key, status: "PROCESSING" },
+            update: { videoKey: p.key, status: "PROCESSING" },
+          }),
+        ),
+      ],
+      VIDEO_WRITE_TX,
+    );
+  } catch (err) {
+    console.error(`Trailer transcode submission failed for video ${videoId}:`, err);
+    await prisma.video
+      .update({
+        where: { id: videoId },
+        data: {
+          trailerTranscodeStatus: "FAILED",
+          trailerTranscodeError: err instanceof Error ? err.message : String(err),
+        },
+      })
+      .catch(() => {});
+  }
 }
 
 export async function retryTranscode(

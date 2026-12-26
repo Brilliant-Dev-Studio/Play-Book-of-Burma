@@ -508,13 +508,29 @@ export function AudioDetailClient({
       <div className="mx-auto w-full max-w-[820px] px-4 sm:px-6">
         {/* Player block — cover, title, progress, controls */}
         <div className="mx-auto mt-6 w-full max-w-[600px]">
-          <div className="mx-auto aspect-square w-full max-w-[440px] overflow-hidden rounded-3xl bg-white/5 shadow-[0_20px_56px_rgba(0,0,0,0.55)]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={podcast.thumbnailUrl}
-              alt=""
-              className="h-full w-full object-cover object-center"
+          {/* Apple Podcasts-style artwork (same as the app): full size while playing, shrinks to
+              80% when paused. Only `transform` and `opacity` animate (GPU-composited, no repaint
+              per frame): the shadow is a separate layer that fades instead of a box-shadow
+              transition, and a long ease-out curve settles gently without overshoot. */}
+          <div
+            className={`relative mx-auto aspect-square w-full max-w-[440px] transform-gpu transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform motion-reduce:transition-none ${
+              isPlaying ? "scale-100" : "scale-[0.8]"
+            }`}
+          >
+            <div
+              aria-hidden
+              className={`absolute inset-0 rounded-3xl shadow-[0_24px_64px_rgba(0,0,0,0.6)] transition-opacity duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isPlaying ? "opacity-100" : "opacity-40"
+              }`}
             />
+            <div className="relative h-full w-full overflow-hidden rounded-3xl bg-white/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={podcast.thumbnailUrl}
+                alt=""
+                className="h-full w-full object-cover object-center"
+              />
+            </div>
           </div>
 
           <div className="mt-5 border-l-4 border-coral pl-4">
