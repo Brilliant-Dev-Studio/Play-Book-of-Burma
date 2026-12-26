@@ -54,8 +54,13 @@ export function keyForHeroImage(filename: string): string {
   return `${PREFIX}/hero/${randomId()}/${sanitizeFilename(filename)}`;
 }
 
+/**
+ * Trailers live under `videos/` (not a top-level `trailers/` folder): the
+ * MediaConvert job role can read/write `videos/*` but is denied on
+ * `trailers/*`, so trailers there could never be transcoded into renditions.
+ */
 export function keyForTrailer(filename: string): string {
-  return `${PREFIX}/trailers/${randomId()}/${sanitizeFilename(filename)}`;
+  return `${PREFIX}/videos/trailers/${randomId()}/${sanitizeFilename(filename)}`;
 }
 
 export function keyForInstructorPhoto(filename: string): string {

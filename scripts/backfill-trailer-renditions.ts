@@ -9,6 +9,11 @@
  *                                                       # skips trailers that already have a job)
  *   npm run backfill:trailer-renditions -- --all       # force resubmission for every trailer
  *
+ * Trailers still at the legacy `<PREFIX>/trailers/...` location are first
+ * copied to `<PREFIX>/videos/trailers/...` (and Video.trailerKey updated):
+ * the MediaConvert role is denied on `trailers/*` but allowed on `videos/*`.
+ * The legacy object is left in place.
+ *
  * Completion is picked up by the /api/admin/transcode/poll cron.
  *
  * Self-contained for the same reason as backfill-lesson-renditions.ts
@@ -19,6 +24,7 @@ import { join } from "path";
 import { PrismaClient } from "@prisma/client";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { CreateJobCommand, DescribeEndpointsCommand, MediaConvertClient } from "@aws-sdk/client-mediaconvert";
+import { CopyObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 function loadEnvFile(filename: string) {
   try {
@@ -180,6 +186,34 @@ async function submitTranscodeJob(
   return Job.Id;
 }
 
+const LEGACY_TRAILER_PREFIX = "playbookofburma/trailers/";
+const TRAILER_PREFIX = "playbookofburma/videos/trailers/";
+
+let s3Client: S3Client | null = null;
+
+/** Moves a legacy-location trailer under videos/ (copy + DB update); returns the key to transcode. */
+async function ensureTranscodableKey(videoId: string, key: string): Promise<string> {
+  if (!key.startsWith(LEGACY_TRAILER_PREFIX)) return key;
+  const newKey = TRAILER_PREFIX + key.slice(LEGACY_TRAILER_PREFIX.length);
+  s3Client ??= new S3Client({
+    region: process.env.AWS_REGION,
+    credentials:
+      process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY
+        ? { accessKeyId: process.env.AWS_ACCESS_KEY_ID, secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY }
+        : undefined,
+  });
+  await s3Client.send(
+    new CopyObjectCommand({
+      Bucket: BUCKET,
+      Key: newKey,
+      CopySource: `${BUCKET}/${key.split("/").map(encodeURIComponent).join("/")}`,
+    }),
+  );
+  await prisma.video.update({ where: { id: videoId }, data: { trailerKey: newKey } });
+  console.log(`  ↪ ${videoId}: copied trailer to ${newKey}`);
+  return newKey;
+}
+
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -207,8 +241,8 @@ async function main() {
     const batch = videos.slice(i, i + BATCH_SIZE);
     await Promise.all(
       batch.map(async (video) => {
-        const trailerKey = video.trailerKey!;
         try {
+          const trailerKey = await ensureTranscodableKey(video.id, video.trailerKey!);
           const jobId = await submitTranscodeJob(video.id, trailerKey, TRAILER_MAX_HEIGHT_PX);
           const planned = plannedRenditionKeys(trailerKey, TRAILER_MAX_HEIGHT_PX);
           await prisma.$transaction([
