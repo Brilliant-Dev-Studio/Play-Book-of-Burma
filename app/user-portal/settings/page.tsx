@@ -189,17 +189,22 @@ function PasswordField({
   onChange,
   autoComplete,
   placeholder,
+  hint,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete: string;
   placeholder?: string;
+  hint?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
     <label className="block">
-      <span className="text-xs font-medium text-white/60">{label}</span>
+      <span className="text-xs font-medium text-white/60">
+        {label}
+        {hint && <span className="ml-1.5 font-normal text-white/35">{hint}</span>}
+      </span>
       <span className="relative mt-1 block">
         <input
           type={visible ? "text" : "password"}
@@ -629,6 +634,7 @@ export default function SettingsPage() {
               />
               <PasswordField
                 label="New password"
+                hint="e.g. 123qwerA"
                 placeholder="Min 8 chars + number, e.g. 123qwerA"
                 autoComplete="new-password"
                 value={pwd.next}

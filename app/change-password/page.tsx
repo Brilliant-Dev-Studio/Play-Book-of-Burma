@@ -104,7 +104,12 @@ export default function ChangePasswordPage() {
           name="newPassword"
           autoComplete="new-password"
           placeholder="Min 8 chars + number, e.g. 123qwerA"
-          label="New password"
+          label={
+            <>
+              New password
+              <span className="ml-1.5 font-normal text-zinc-500">e.g. 123qwerA</span>
+            </>
+          }
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />

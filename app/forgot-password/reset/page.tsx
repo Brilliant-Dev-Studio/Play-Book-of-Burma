@@ -140,6 +140,7 @@ function ResetPasswordContent() {
           label={
             <>
               New password<span className="text-coral">*</span>
+              <span className="ml-1.5 font-normal text-zinc-500">e.g. 123qwerA</span>
             </>
           }
         />

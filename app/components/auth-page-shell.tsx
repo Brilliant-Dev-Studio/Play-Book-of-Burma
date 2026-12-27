@@ -26,7 +26,7 @@ export function AuthPageShell({
           aria-hidden
         />
 
-        <h1 className="relative text-center font-[family-name:var(--font-rwst-stack)] text-xl font-bold tracking-[0.12em] text-white sm:text-2xl">
+        <h1 className="relative text-center font-sans text-xl font-semibold uppercase tracking-[0.08em] text-white sm:text-2xl">
           {heading}
         </h1>
         <div

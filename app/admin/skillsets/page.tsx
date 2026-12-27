@@ -9,6 +9,8 @@ export default async function AdminSkillsetsPage() {
       id: true,
       name: true,
       order: true,
+      mobileLabel: true,
+      showOnMobile: true,
       _count: { select: { videos: true } },
     },
   });
@@ -17,13 +19,16 @@ export default async function AdminSkillsetsPage() {
     id: r.id,
     name: r.name,
     order: r.order,
+    mobileLabel: r.mobileLabel ?? "",
+    showOnMobile: r.showOnMobile,
     videoCount: r._count.videos,
   }));
 
   return (
     <TaxonomyManager
       title="Skillsets"
-      subtitle="Course skill categories that videos can be filed under."
+      subtitle="Course skill categories that videos can be filed under. Tick “Mobile” to also show one as a chip in the mobile app (after “Newly Added” and playbooks, before industries, in Order), and set a Mobile name to label it there."
+      mobileFields
       items={items}
       save={saveSkillset}
       remove={deleteSkillset}

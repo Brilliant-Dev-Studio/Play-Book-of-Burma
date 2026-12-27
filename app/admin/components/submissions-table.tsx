@@ -217,7 +217,15 @@ export function SubmissionsTable() {
                   <StatusPill status={r.status} />
                 </td>
                 <td className="px-4 py-4 text-right whitespace-nowrap">
-                  {r.status === "PENDING" ? (
+                  {r.status === "REJECTED" ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelected(r)}
+                      className="rounded-md border border-coral/50 bg-coral/10 px-3 py-1.5 text-xs font-bold text-coral transition-colors hover:bg-coral/20"
+                    >
+                      Edit
+                    </button>
+                  ) : r.status === "PENDING" ? (
                     <button
                       type="button"
                       onClick={() => setSelected(r)}

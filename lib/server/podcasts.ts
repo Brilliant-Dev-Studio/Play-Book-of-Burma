@@ -95,7 +95,7 @@ export async function getHomePodcastGroups(): Promise<HomePodcastGroup[]> {
   if (popular.length > 0) groups.push({ label: "Popular", items: popular });
 
   const seasons = Array.from(new Set(presigned.map((p) => p.raw.season))).sort(
-    (a, b) => b - a,
+    (a, b) => a - b,
   );
   for (const s of seasons) {
     const items = presigned

@@ -23,8 +23,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const submission = await prisma.membershipSubmission.findUnique({ where: { id } });
   if (!submission) return NextResponse.json({ error: "Submission not found." }, { status: 404 });
-  if (submission.status !== "PENDING") {
-    return NextResponse.json({ error: "Submission already reviewed." }, { status: 409 });
+  // Rejected submissions can still be approved later (e.g. rejected by mistake).
+  if (submission.status === "APPROVED") {
+    return NextResponse.json({ error: "Submission already approved." }, { status: 409 });
   }
 
   const email = (body.email ?? submission.email).trim().toLowerCase();
