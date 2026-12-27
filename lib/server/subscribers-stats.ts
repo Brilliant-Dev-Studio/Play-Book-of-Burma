@@ -131,12 +131,15 @@ export async function getWatchHrByContent(): Promise<WatchHrRow[]> {
   const counters = { Playbook: 0, SOB: 0 };
 
   return Promise.all(rows.map(async ({ seconds, thumbnailKey, ...r }) => {
+    // Build the id before any await: every callback bumps the shared counter synchronously, so
+    // reading it after an await would give all rows the final count (duplicate ids/React keys).
     counters[r.type] += 1;
     const prefix = r.type === "Playbook" ? "POB" : "SOB";
+    const id = `#${prefix}-${String(counters[r.type]).padStart(3, "0")}`;
     return {
       ...r,
+      id,
       thumbnailUrl: await presignGetUrl(thumbnailKey, PRESIGN_TTL.image),
-      id: `#${prefix}-${String(counters[r.type]).padStart(3, "0")}`,
       watchHours: roundHr(seconds / 3600),
       pctOfTotal: grandSeconds > 0 ? Math.round((seconds / grandSeconds) * 100) : 0,
     };

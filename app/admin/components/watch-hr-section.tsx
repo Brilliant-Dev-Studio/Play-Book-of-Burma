@@ -127,7 +127,7 @@ export function WatchHrSection({
                 </tr>
               ) : (
                 visibleRows.map((r) => (
-                  <tr key={r.id} className="text-white/85">
+                  <tr key={r.href} className="text-white/85">
                     <td className="px-3 py-4">{r.id}</td>
                     <td className="max-w-[260px] px-3 py-3">
                       <Link
