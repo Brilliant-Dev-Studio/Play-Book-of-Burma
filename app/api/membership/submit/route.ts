@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PLAN_PRICE_MMK } from "@/lib/server/pricing";
+import { notifyNewSubmission, submissionSourceFromUserAgent } from "@/lib/server/notifications";
 
 async function priceForPlan(plan: "SIX_MONTHS" | "TWELVE_MONTHS"): Promise<number> {
   const row = await prisma.plan.findUnique({ where: { key: plan }, select: { priceMmk: true } });
@@ -60,8 +61,22 @@ export async function POST(req: Request) {
       screenshotKey,
       note,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      phone: true,
+      plan: true,
+      paymentMethod: true,
+      amountMmk: true,
+      screenshotKey: true,
+      note: true,
+    },
   });
+
+  // Admin bell + Telegram alert, after the response so the user isn't kept waiting.
+  const source = submissionSourceFromUserAgent(req.headers.get("user-agent"));
+  after(() => notifyNewSubmission(submission, source));
 
   return NextResponse.json({ ok: true, id: submission.id });
 }

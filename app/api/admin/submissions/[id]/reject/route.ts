@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/server/auth-helpers";
 import { prisma } from "@/lib/prisma";
+import { markSubmissionNoticesRead } from "@/lib/server/notifications";
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       reviewedById: session.uid,
     },
   });
+
+  await markSubmissionNoticesRead(id);
 
   return NextResponse.json({ ok: true });
 }

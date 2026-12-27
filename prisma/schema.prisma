@@ -475,3 +475,24 @@ model SkillsetItem {
   description String
   imageKey    String
 }
+
+enum AdminNotificationType {
+  NEW_SUBMISSION
+}
+
+/// Admin dashboard notifications (the bell in the admin top bar). Shared by all admins:
+/// `readAt` is set once any admin opens / marks it. A Telegram message is sent alongside.
+model AdminNotification {
+  id           String                @id @default(cuid())
+  type         AdminNotificationType
+  title        String
+  body         String
+  /// Admin page the notification opens, e.g. `/admin/submissions?open=<id>`.
+  href         String
+  submissionId String?
+  readAt       DateTime?
+  createdAt    DateTime              @default(now())
+
+  @@index([createdAt])
+  @@index([readAt])
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ApproveSubmissionModal } from "@/app/admin/components/approve-submission-modal";
 
 export type SubmissionStatus = "PENDING" | "APPROVED" | "REJECTED";
@@ -106,6 +107,8 @@ export function SubmissionsTable() {
   const [tab, setTab] = useState<SubmissionStatus | "ALL">("PENDING");
   const [selected, setSelected] = useState<Submission | null>(null);
   const [rows, setRows] = useState<ApiRow[]>([]);
+  // Which tab `rows` were loaded for (so `?open=` never checks a stale list).
+  const [rowsTab, setRowsTab] = useState<SubmissionStatus | "ALL" | null>(null);
   const [counts, setCounts] = useState<ApiCounts>({ pending: 0, approved: 0, rejected: 0, all: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +121,7 @@ export function SubmissionsTable() {
       if (!res.ok) throw new Error((await res.json()).error ?? "Could not load.");
       const json = (await res.json()) as { submissions: ApiRow[]; counts: ApiCounts };
       setRows(json.submissions);
+      setRowsTab(tab);
       setCounts(json.counts);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load.");
@@ -131,6 +135,29 @@ export function SubmissionsTable() {
   }, [load]);
 
   const uiRows = useMemo(() => rows.map(toUi), [rows]);
+
+  // `?open=<submissionId>` (from the notification bell) opens that submission's modal.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const openId = searchParams.get("open");
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  if (openId && openId !== openedId && !loading && rowsTab === tab) {
+    const row = uiRows.find((r) => r.id === openId);
+    if (row) {
+      setOpenedId(openId);
+      setSelected(row);
+    } else if (tab !== "ALL") {
+      // Already reviewed (or not in this tab) — look in All.
+      setTab("ALL");
+    } else {
+      setOpenedId(openId);
+    }
+  }
+  const closeModal = useCallback(() => {
+    setSelected(null);
+    if (openId) router.replace(pathname, { scroll: false });
+  }, [openId, router, pathname]);
   const tabCount: Record<SubmissionStatus | "ALL", number> = {
     PENDING: counts.pending,
     APPROVED: counts.approved,
@@ -252,9 +279,9 @@ export function SubmissionsTable() {
       {selected && (
         <ApproveSubmissionModal
           submission={selected}
-          onClose={() => setSelected(null)}
+          onClose={closeModal}
           onReviewed={() => {
-            setSelected(null);
+            closeModal();
             load();
           }}
         />

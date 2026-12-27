@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { DateRangeFilter } from "@/app/admin/components/date-range-filter";
 import { SubmissionsTable } from "@/app/admin/components/submissions-table";
 
@@ -16,7 +17,9 @@ export default function AdminSubmissionsPage() {
         <DateRangeFilter />
       </div>
 
-      <SubmissionsTable />
+      <Suspense>
+        <SubmissionsTable />
+      </Suspense>
     </div>
   );
 }

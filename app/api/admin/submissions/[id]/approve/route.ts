@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { getSession } from "@/lib/server/auth-helpers";
 import { prisma } from "@/lib/prisma";
+import { markSubmissionNoticesRead } from "@/lib/server/notifications";
 import { hashPassword } from "@/lib/server/password";
 import { generateTempPassword } from "@/lib/server/generate-password";
 import { sendWelcomeEmail } from "@/lib/server/email";
@@ -86,6 +87,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       return created;
     });
 
+    await markSubmissionNoticesRead(submission.id);
     await sendWelcomeEmail(user.email, tempPassword, user.displayName);
 
     return NextResponse.json({

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "@/app/components/sign-out-button";
+import { NotificationBell } from "@/app/admin/components/notification-bell";
 
 type AdminUser = {
   email: string;
@@ -68,6 +69,8 @@ export function AdminTopBar({ user }: { user: AdminUser }) {
             {title}
           </h1>
         </div>
+
+        <NotificationBell />
 
         {/* Avatar dropdown */}
         <div ref={menuRef} className="relative">
