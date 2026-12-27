@@ -14,6 +14,7 @@ type Notice = {
 };
 
 const POLL_MS = 30_000;
+const SOUND_SRC = "/sounds/notification.m4a";
 
 function timeAgo(iso: string): string {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -43,17 +44,32 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Ids already shown; null until the first load so opening the page doesn't play the sound.
+  const seenRef = useRef<Set<string> | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const playSound = useCallback(() => {
+    try {
+      audioRef.current ??= new Audio(SOUND_SRC);
+      audioRef.current.currentTime = 0;
+      // Browsers block audio until the admin has interacted with the page — ignore that.
+      audioRef.current.play().catch(() => {});
+    } catch {}
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/notifications", { cache: "no-store" });
       if (!res.ok) return;
       const json = (await res.json()) as { items: Notice[]; unread: number };
+      const seen = seenRef.current;
+      if (seen && json.items.some((n) => !n.readAt && !seen.has(n.id))) playSound();
+      seenRef.current = new Set(json.items.map((n) => n.id));
       setItems(json.items);
       setUnread(json.unread);
       setLoaded(true);
     } catch {}
-  }, []);
+  }, [playSound]);
 
   // Poll while the tab is visible, and refresh as soon as it comes back into view.
   useEffect(() => {
